@@ -33,9 +33,11 @@
             <input [formField]="loginForm.username" autocomplete="username" placeholder="Nombre de usuario" />
           </span>
         </label>
-        @if (loginForm.username().touched() && loginForm.username().invalid()) {
-          <div class="field-error">{{ loginForm.username().errors()[0]?.message }}</div>
-        }
+        <div class="login-feedback-slot" aria-live="polite">
+          @if (loginForm.username().touched() && loginForm.username().invalid()) {
+            <div class="field-error">{{ loginForm.username().errors()[0]?.message }}</div>
+          }
+        </div>
 
         <label class="login-field">
           <span>Contraseña</span>
@@ -44,13 +46,17 @@
             <input [formField]="loginForm.password" type="password" autocomplete="current-password" placeholder="Contraseña" />
           </span>
         </label>
-        @if (loginForm.password().touched() && loginForm.password().invalid()) {
-          <div class="field-error">{{ loginForm.password().errors()[0]?.message }}</div>
-        }
+        <div class="login-feedback-slot" aria-live="polite">
+          @if (loginForm.password().touched() && loginForm.password().invalid()) {
+            <div class="field-error">{{ loginForm.password().errors()[0]?.message }}</div>
+          }
+        </div>
 
-        @if (error()) {
-          <div class="alert error" role="alert">{{ error() }}</div>
-        }
+        <div class="login-response-slot" aria-live="polite">
+          @if (error()) {
+            <div class="alert error" role="alert">{{ error() }}</div>
+          }
+        </div>
         <button class="button button-primary login-submit" type="submit" [disabled]="loginForm().invalid() || loginForm().submitting()">
           {{ loginForm().submitting() ? 'Ingresando…' : 'Iniciar sesión' }}
         </button>

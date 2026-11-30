@@ -1,8 +1,8 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth.guard';
+import { authGuard, guestGuard } from './core/auth.guard';
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'inicio' },
-  { path: 'login', loadComponent: () => import('./features/auth/login.component').then(m => m.LoginComponent) },
+  { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./features/auth/login.component').then(m => m.LoginComponent) },
   { path: 'solicitar', loadComponent: () => import('./features/public-request.component').then(m => m.PublicRequestComponent) },
   { path: 'inicio', canActivate: [authGuard], loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent) },
   { path: 'admin/usuarios', canActivate: [authGuard], data: { roles: [1], entity: 'usuario' }, loadComponent: () => import('./features/resource-page.component').then(m => m.ResourcePageComponent) },

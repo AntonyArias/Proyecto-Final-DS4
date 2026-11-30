@@ -177,6 +177,17 @@
   color: #ff9a8d !important;
 }
 
+:root[data-theme='dark'] .service-offerings li > span {
+  background: #244632;
+  color: #a7e6bf;
+}
+
+:root[data-theme='dark'] .service-item .service-closing {
+  border-left-color: #67b783;
+  background: #1c3023;
+  color: #c2d9c8;
+}
+
 :root[data-theme='dark'] .field-error {
   color: #ff9a8d;
 }

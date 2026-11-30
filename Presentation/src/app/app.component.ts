@@ -38,6 +38,5 @@ export class AppComponent {
   roleName(role: number | undefined) { return role === 1 ? 'Administrador' : role === 2 ? 'Técnico de campo' : 'Cliente'; }
   initials() { return (this.auth.user()?.nombre_completo || this.auth.user()?.username || 'GF').split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase(); }
   logout() { this.auth.logout().subscribe(); }
-  get isLogin() { return this.currentPath() === '/login'; }
   get isPublic() { return this.currentPath() === '/solicitar'; }
 }

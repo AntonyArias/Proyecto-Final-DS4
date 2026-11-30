@@ -7,7 +7,8 @@ import { apiError } from '../../shared/errors';
 @Component({
   standalone: true,
   imports: [FormField, FormRoot, RouterLink],
-  templateUrl: './login.component.html'
+  templateUrl: './login.component.html',
+  styleUrl: './login.component.css'
 })
 export class LoginComponent {
   private readonly auth = inject(AuthService); private readonly router = inject(Router);

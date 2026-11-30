@@ -1,13 +1,17 @@
-import { Component, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
 import { RoleId } from './core/models';
+import { ThemeService } from './core/theme.service';
 
 interface NavItem { label: string; icon: string; path: string; roles: RoleId[]; }
 @Component({ selector: 'app-root', standalone: true, imports: [RouterOutlet, RouterLink, RouterLinkActive], templateUrl: './app.component.html' })
 export class AppComponent {
   readonly auth = inject(AuthService);
+  readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
+  private readonly currentPath = signal(this.router.url.split(/[?#]/, 1)[0]);
   readonly nav: NavItem[] = [
     { label: 'Inicio', icon: '⌂', path: '/inicio', roles: [1, 2, 3] },
     { label: 'Usuarios', icon: '♙', path: '/admin/usuarios', roles: [1] },
@@ -25,9 +29,15 @@ export class AppComponent {
     { label: 'Documentos', icon: '⇩', path: '/cliente/documentos', roles: [3] },
     { label: 'Reportes', icon: '▥', path: '/reportes', roles: [1, 2, 3] }
   ];
+  constructor() {
+    this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
+      if (event instanceof NavigationEnd) this.currentPath.set(event.urlAfterRedirects.split(/[?#]/, 1)[0]);
+    });
+  }
   visibleNav() { const role = this.auth.user()?.rol_id; return this.nav.filter(item => role && item.roles.includes(role)); }
   roleName(role: number | undefined) { return role === 1 ? 'Administrador' : role === 2 ? 'Técnico de campo' : 'Cliente'; }
   initials() { return (this.auth.user()?.nombre_completo || this.auth.user()?.username || 'GF').split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase(); }
   logout() { this.auth.logout().subscribe(); }
-  get isPublic() { return this.router.url === '/solicitar'; }
+  get isLogin() { return this.currentPath() === '/login'; }
+  get isPublic() { return this.currentPath() === '/solicitar'; }
 }

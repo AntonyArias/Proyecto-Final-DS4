@@ -1,0 +1,64 @@
+<main class="login-screen">
+  <div class="login-backdrop" aria-hidden="true">
+    <img class="login-backdrop-image" src="/images/login-forest-bg.jpg" alt="" />
+  </div>
+
+  <section class="login-card" aria-label="Inicio de sesión">
+    <aside class="login-art">
+      <img class="login-card-image" src="/images/login-leaves.jpg" alt="" />
+      <div class="login-art-shade"></div>
+      <a class="brand login-brand" routerLink="/solicitar" aria-label="Gestión Forestal">
+        <span class="brand-leaf">
+          <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+            <path d="M39 7C26 7 12 11 8 23c-2 7 2 14 9 15C30 41 38 25 39 7Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M7 42c8-11 15-18 25-26M17 30l-1-8m9-1 8 1" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <span>Gestión<br /><b>Forestal</b></span>
+      </a>
+    </aside>
+
+    <section class="login-form-panel">
+      <div class="login-heading">
+        <p class="eyebrow">GESTIÓN AMBIENTAL Y FORESTAL</p>
+        <h1>¡Bienvenido!</h1>
+        <p class="muted">Inicia sesión para gestionar tus proyectos.</p>
+      </div>
+
+      <form class="login-form" [formRoot]="loginForm">
+        <label class="login-field">
+          <span>Usuario</span>
+          <span class="login-input-wrap">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0m8-10a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z" /></svg>
+            <input [formField]="loginForm.username" autocomplete="username" placeholder="Nombre de usuario" />
+          </span>
+        </label>
+        @if (loginForm.username().touched() && loginForm.username().invalid()) {
+          <div class="field-error">{{ loginForm.username().errors()[0]?.message }}</div>
+        }
+
+        <label class="login-field">
+          <span>Contraseña</span>
+          <span class="login-input-wrap">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2" /></svg>
+            <input [formField]="loginForm.password" type="password" autocomplete="current-password" placeholder="Contraseña" />
+          </span>
+        </label>
+        @if (loginForm.password().touched() && loginForm.password().invalid()) {
+          <div class="field-error">{{ loginForm.password().errors()[0]?.message }}</div>
+        }
+
+        @if (error()) {
+          <div class="alert error" role="alert">{{ error() }}</div>
+        }
+        <button class="button button-primary login-submit" type="submit" [disabled]="loginForm().invalid() || loginForm().submitting()">
+          {{ loginForm().submitting() ? 'Ingresando…' : 'Iniciar sesión' }}
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <a class="text-link" routerLink="/solicitar">Solicitar una cotización</a>
+      </div>
+    </section>
+  </section>
+</main>

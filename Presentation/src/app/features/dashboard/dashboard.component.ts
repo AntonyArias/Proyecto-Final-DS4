@@ -6,7 +6,8 @@ import { AuthService } from '../../core/auth.service';
 import { PageResult, RoleId } from '../../core/models';
 import { apiError } from '../../shared/errors';
 
-@Component({ standalone: true, imports: [RouterLink], template: `
+@Component({
+  standalone: true, imports: [RouterLink], template: `
   <section class="page-wrap">
     <header class="page-heading"><div><p class="eyebrow">GESTIÓN AMBIENTAL Y FORESTAL</p><h1>{{heading()}}</h1><p class="muted">{{subtitle()}}</p></div><button class="button button-outline" (click)="load()">↻ Actualizar</button></header>
     <section class="hero-banner"><div class="hero-content"><span class="eyebrow">{{heroLabel()}}</span><h2>{{heroTitle()}}</h2><p>{{heroText()}}</p>@if(auth.user()?.rol_id===1){<div class="hero-actions"><a class="button button-primary" routerLink="/admin/cotizaciones">＋ Nueva cotización</a><a class="button button-light" routerLink="/admin/clientes">♙ Nuevo cliente</a><a class="button button-light" routerLink="/admin/pagos">▣ Registrar pago</a></div>}@if(auth.user()?.rol_id===2){<a class="button button-primary" routerLink="/tecnico/visitas">＋ Registrar visita</a>}@if(auth.user()?.rol_id===3){<a class="button button-primary" routerLink="/cliente/proyectos">Ver mis proyectos</a>}</div><div class="hero-forest" aria-hidden="true"><span>🌿</span></div></section>
@@ -48,9 +49,11 @@ export class DashboardComponent {
     this.loading.set(true); this.error.set(''); const role = this.role();
     const empty = { data: [], pagination: { offset: 0, limit: 5, total: 0 } };
     const jobs = [this.api.page<any>('proyecto', 0, 5), role === 2 ? of(empty) : this.api.page<any>('cotizacion', 0, 5), this.api.page<any>('visita', 0, 5), role === 2 ? of(empty) : this.api.page<any>('pago', 0, 5), role === 1 ? this.api.page<any>('solicitud', 0, 4) : role === 2 ? this.api.page<any>('visita', 0, 4) : this.api.page<any>('cotizacion', 0, 4)];
-    forkJoin(jobs).subscribe({ next: ([projects, quotes, visits, payments, side]) => {
-      this.rows.set(projects.data || []); this.sideRows.set(side.data || []);
-      this.counts.set({ projects: projects.pagination?.total ?? projects.data?.length ?? 0, quotes: quotes.pagination?.total ?? quotes.data?.length ?? 0, visits: visits.pagination?.total ?? visits.data?.length ?? 0, payments: payments.pagination?.total ?? payments.data?.length ?? 0 }); this.loading.set(false);
-    }, error: e => { this.loading.set(false); this.error.set(apiError(e)); } });
+    forkJoin(jobs).subscribe({
+      next: ([projects, quotes, visits, payments, side]) => {
+        this.rows.set(projects.data || []); this.sideRows.set(side.data || []);
+        this.counts.set({ projects: projects.pagination?.total ?? projects.data?.length ?? 0, quotes: quotes.pagination?.total ?? quotes.data?.length ?? 0, visits: visits.pagination?.total ?? visits.data?.length ?? 0, payments: payments.pagination?.total ?? payments.data?.length ?? 0 }); this.loading.set(false);
+      }, error: e => { this.loading.set(false); this.error.set(apiError(e)); }
+    });
   }
 }

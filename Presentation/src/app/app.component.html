@@ -1,0 +1,14 @@
+@if (auth.loggedIn() && !isPublic) {
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" routerLink="/inicio"><span class="brand-leaf">♧</span><span>Gestión<br/><b>Forestal</b></span></a>
+      <nav aria-label="Navegación principal">
+        @for (item of visibleNav(); track item.path) {
+          <a class="nav-link" [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}"><span class="nav-icon">{{item.icon}}</span><span>{{item.label}}</span></a>
+        }
+      </nav>
+      <div class="sidebar-bottom"><div class="profile-avatar">{{initials()}}</div><div class="profile-copy"><strong>{{auth.user()?.nombre_completo || auth.user()?.username}}</strong><span>{{roleName(auth.user()?.rol_id)}}</span></div><button class="icon-button logout" type="button" (click)="logout()" aria-label="Cerrar sesión" title="Cerrar sesión">↪</button></div>
+    </aside>
+    <main class="main-area"><header class="mobile-header"><a class="brand compact" routerLink="/inicio"><span class="brand-leaf">♧</span>Gestión Forestal</a><button class="button button-outline" (click)="logout()">Salir</button></header><nav class="mobile-nav" aria-label="Navegación móvil">@for(item of visibleNav();track item.path){<a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}"><span>{{item.icon}}</span>{{item.label}}</a>}</nav><router-outlet/></main>
+  </div>
+} @else { <router-outlet/> }

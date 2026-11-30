@@ -48,7 +48,13 @@ services:
     ports:
       - "9091:80"
     depends_on: [webdatos]
-  # Presentation/ y webpresentacion serán integrados por el rol de frontend.
+  webpresentacion:
+    build:
+      context: ./Presentation
+      dockerfile: Dockerfile
+    ports:
+      - "4201:80"
+    depends_on: [webnegocio]
 secrets:
   db_password:
     file: ./db_password.txt

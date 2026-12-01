@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { FormField, FormRoot, form, maxLength, minLength, pattern, required } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
@@ -11,7 +11,7 @@ import { apiError } from '../../shared/errors';
   styleUrl: './login.component.css'
 })
 export class LoginComponent {
-  private readonly auth = inject(AuthService); private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   credentials = signal({ username: '', password: '' }); error = signal('');
 
   loginForm = form(this.credentials, schema => {
@@ -21,7 +21,10 @@ export class LoginComponent {
     submission: {
       action: async () => {
         this.error.set('');
-        try { await firstValueFrom(this.auth.login(this.credentials().username, this.credentials().password)); await this.router.navigateByUrl('/inicio'); }
+        try {
+          await firstValueFrom(this.auth.login(this.credentials().username, this.credentials().password));
+          window.location.replace('/inicio');
+        }
         catch (e) { this.error.set(apiError(e)); }
       }
     }

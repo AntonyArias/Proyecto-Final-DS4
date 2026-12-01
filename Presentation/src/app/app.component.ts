@@ -39,4 +39,5 @@ export class AppComponent {
   initials() { return (this.auth.user()?.nombre_completo || this.auth.user()?.username || 'GF').split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase(); }
   logout() { this.auth.logout().subscribe(); }
   get isPublic() { return this.currentPath() === '/solicitar'; }
+  showShell() { return this.auth.loggedIn() && !this.isPublic; }
 }

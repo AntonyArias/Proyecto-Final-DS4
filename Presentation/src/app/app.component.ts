@@ -4,10 +4,11 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { AuthService } from './core/auth.service';
 import { RoleId } from './core/models';
 import { ThemeService } from './core/theme.service';
+import { FeedbackModalComponent } from './shared/feedback-modal.component';
 import { AppIconComponent, AppIconName } from './shared/icon.component';
 
 interface NavItem { label: string; icon: AppIconName; path: string; roles: RoleId[]; }
-@Component({ selector: 'app-root', standalone: true, imports: [RouterOutlet, RouterLink, RouterLinkActive, AppIconComponent], templateUrl: './app.component.html' })
+@Component({ selector: 'app-root', standalone: true, imports: [RouterOutlet, RouterLink, RouterLinkActive, AppIconComponent, FeedbackModalComponent], templateUrl: './app.component.html' })
 export class AppComponent {
   readonly auth = inject(AuthService);
   readonly theme = inject(ThemeService);

@@ -158,25 +158,6 @@
 }
 
 .login-feedback-slot:empty,
-.login-response-slot:empty {
-  visibility: hidden;
-}
-
-.login-response-slot {
-  position: relative;
-  height: 42px;
-  min-height: 42px;
-  margin-top: 2px;
-  overflow: hidden;
-}
-
-.login-response-slot .alert {
-  position: absolute;
-  inset: 0;
-  overflow: auto;
-  margin: 0;
-}
-
 .login-field {
   display: grid;
   gap: 7px;

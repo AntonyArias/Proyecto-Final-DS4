@@ -410,6 +410,12 @@ a {
     margin-bottom: 17px
 }
 
+.modal-heading-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px
+}
+
 .panel-heading h2,
 .report-card h2,
 .request-panel h2,
@@ -706,6 +712,116 @@ td {
 .modal-card h2 {
     font: 800 22px Manrope;
     margin: 0
+}
+
+.feedback-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(8, 27, 18, .58);
+    backdrop-filter: blur(3px)
+}
+
+.feedback-modal {
+    width: min(460px, 100%);
+    padding: 26px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--panel);
+    color: inherit;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .24);
+    animation: feedback-appear .16s ease-out
+}
+
+.feedback-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px
+}
+
+.feedback-icon {
+    display: grid;
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    place-items: center;
+    border-radius: 50%
+}
+
+.feedback-icon app-icon {
+    width: 25px;
+    height: 25px
+}
+
+.feedback-success {
+    background: #e0eee3;
+    color: #0c573d
+}
+
+.feedback-error {
+    background: #fae9e6;
+    color: #a53d30
+}
+
+.feedback-warning,
+.feedback-confirm {
+    background: #fff2d6;
+    color: #8a5a08
+}
+
+.feedback-info,
+.feedback-prompt {
+    background: #e4eff8;
+    color: #245c85
+}
+
+.feedback-modal h2 {
+    margin: 0;
+    color: inherit;
+    font: 800 21px/1.2 Manrope, sans-serif
+}
+
+.feedback-modal .eyebrow {
+    margin-bottom: 6px
+}
+
+.feedback-modal #feedback-message {
+    margin: 9px 0 0;
+    color: var(--muted);
+    line-height: 1.5;
+    overflow-wrap: anywhere
+}
+
+.feedback-input {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 20px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    color: inherit
+}
+
+.feedback-input:focus-visible {
+    outline: 3px solid rgba(12, 87, 61, .25);
+    border-color: var(--green)
+}
+
+.feedback-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px
+}
+
+@keyframes feedback-appear {
+    from { opacity: 0; transform: translateY(6px) scale(.98) }
+    to { opacity: 1; transform: translateY(0) scale(1) }
 }
 
 .form-grid {

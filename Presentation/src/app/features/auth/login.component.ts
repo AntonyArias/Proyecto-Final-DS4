@@ -4,6 +4,7 @@ import { FormField, FormRoot, form, maxLength, minLength, pattern, required } fr
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { apiError } from '../../shared/errors';
+import { FeedbackService } from '../../shared/feedback.service';
 @Component({
   standalone: true,
   imports: [FormField, FormRoot, RouterLink],
@@ -12,7 +13,8 @@ import { apiError } from '../../shared/errors';
 })
 export class LoginComponent {
   private readonly auth = inject(AuthService);
-  credentials = signal({ username: '', password: '' }); error = signal('');
+  private readonly feedback = inject(FeedbackService);
+  credentials = signal({ username: '', password: '' });
 
   loginForm = form(this.credentials, schema => {
     required(schema.username, { message: 'El usuario es obligatorio.' }); minLength(schema.username, 8, { message: 'El usuario debe tener al menos 8 caracteres.' }); maxLength(schema.username, 16, { message: 'El usuario admite hasta 16 caracteres.' }); pattern(schema.username, /^[a-z0-9]{8,16}$/, { message: 'Use solo letras minúsculas y números.' });
@@ -20,12 +22,11 @@ export class LoginComponent {
   }, {
     submission: {
       action: async () => {
-        this.error.set('');
         try {
           await firstValueFrom(this.auth.login(this.credentials().username, this.credentials().password));
           window.location.replace('/inicio');
         }
-        catch (e) { this.error.set(apiError(e)); }
+        catch (e) { this.feedback.error(apiError(e), 'No se pudo iniciar sesión'); }
       }
     }
   });

@@ -196,6 +196,44 @@
   background: rgba(2, 8, 5, .76);
 }
 
+:root[data-theme='dark'] .feedback-backdrop {
+  background: rgba(2, 8, 5, .76);
+}
+
+:root[data-theme='dark'] .feedback-modal {
+  background: #17211b;
+  color: #e7f0e9;
+  border-color: #33463b;
+}
+
+:root[data-theme='dark'] .feedback-success {
+  background: #244632;
+  color: #a7e6bf;
+}
+
+:root[data-theme='dark'] .feedback-error {
+  background: #482925;
+  color: #ffc0b7;
+}
+
+:root[data-theme='dark'] .feedback-warning,
+:root[data-theme='dark'] .feedback-confirm {
+  background: #44371f;
+  color: #f0d18a;
+}
+
+:root[data-theme='dark'] .feedback-info,
+:root[data-theme='dark'] .feedback-prompt {
+  background: #20394a;
+  color: #a6d9f3;
+}
+
+:root[data-theme='dark'] .feedback-input {
+  background: #101914;
+  color: #e7f0e9;
+  border-color: #3a5043;
+}
+
 :root[data-theme='dark'] .form-grid input,
 :root[data-theme='dark'] .form-grid select,
 :root[data-theme='dark'] .form-grid textarea,

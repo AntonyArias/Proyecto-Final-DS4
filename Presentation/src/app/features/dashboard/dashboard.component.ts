@@ -5,6 +5,7 @@ import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { PageResult, RoleId } from '../../core/models';
 import { apiError } from '../../shared/errors';
+import { FeedbackService } from '../../shared/feedback.service';
 import { AppIconComponent, AppIconName } from '../../shared/icon.component';
 
 interface DashboardMetric {
@@ -26,7 +27,6 @@ interface DashboardShortcut {
   <section class="page-wrap">
     <header class="page-heading"><div><p class="eyebrow">GESTIÓN AMBIENTAL Y FORESTAL</p><h1>{{heading()}}</h1><p class="muted">{{subtitle()}}</p></div><button class="button button-outline" (click)="load()"><app-icon name="refresh" /> Actualizar</button></header>
     <section class="hero-banner"><div class="hero-content"><span class="eyebrow">{{heroLabel()}}</span><h2>{{heroTitle()}}</h2><p>{{heroText()}}</p>@if(auth.user()?.rol_id===1){<div class="hero-actions"><a class="button button-primary" routerLink="/admin/cotizaciones"><app-icon name="add" /> Nueva cotización</a><a class="button button-light" routerLink="/admin/clientes"><app-icon name="client" /> Nuevo cliente</a><a class="button button-light" routerLink="/admin/pagos"><app-icon name="payment" /> Registrar pago</a></div>}@if(auth.user()?.rol_id===2){<a class="button button-primary" routerLink="/tecnico/visitas"><app-icon name="add" /> Registrar visita</a>}@if(auth.user()?.rol_id===3){<a class="button button-primary" routerLink="/cliente/proyectos">Ver mis proyectos</a>}</div><div class="hero-forest" aria-hidden="true"><app-icon name="forest" /></div></section>
-    @if(error()){<div class="alert error">{{error()}}</div>}
     <section class="metric-grid">@for(metric of metrics();track metric.label){<article class="metric-card"><span class="metric-icon" [class]="'metric-icon '+metric.tone"><app-icon [name]="metric.icon" /></span><div><span class="metric-label">{{metric.label}}</span><strong>{{metric.value}}</strong></div></article>}</section>
     <section class="dashboard-columns"><article class="panel"><div class="panel-heading"><h2>{{leftTitle()}}</h2><a class="text-link" [routerLink]="leftLink()">Ver todos →</a></div>@if(rows().length){<div class="table-scroll"><table><thead><tr><th>Proyecto</th><th>Cliente / ubicación</th><th>Estado</th></tr></thead><tbody>@for(row of rows();track row['id']){<tr><td><strong>{{row['nombre'] || row['nombre_proyecto'] || row['id']}}</strong></td><td>{{row['nombre_cliente'] || row['ubicacion'] || row['cliente'] || '—'}}</td><td><span class="status-pill">{{row['estado'] || 'Registrado'}}</span></td></tr>}</tbody></table></div>}@else if(!loading()){<div class="empty-state">No hay proyectos para mostrar.</div>}@if(loading()){<p class="loading-line">Cargando datos del servidor…</p>}</article>
       <article class="panel"><div class="panel-heading"><h2>{{rightTitle()}}</h2><a class="text-link" [routerLink]="rightLink()">Ver todos →</a></div>@if(sideRows().length){@for(row of sideRows();track row['id']){<div class="compact-record"><span class="metric-icon soft-green"><app-icon [name]="sideIcon()" /></span><div class="record-main"><strong>{{row['nombre'] || row['nombre_servicio'] || row['tipo'] || row['observaciones'] || 'Registro'}}</strong><span>{{row['estado'] || row['fecha_captura'] || row['fecha_pago'] || row['descripcion'] || ''}}</span></div><span class="record-value">{{row['monto'] ? ('₡'+row['monto']) : ''}}</span></div>}}@else if(!loading()){<div class="empty-state">Sin registros recientes.</div>}</article></section>
@@ -35,7 +35,8 @@ interface DashboardShortcut {
 ` })
 export class DashboardComponent {
   readonly auth = inject(AuthService); private readonly api = inject(ApiService);
-  loading = signal(true); error = signal(''); rows = signal<any[]>([]); sideRows = signal<any[]>([]);
+  private readonly feedback = inject(FeedbackService);
+  loading = signal(true); rows = signal<any[]>([]); sideRows = signal<any[]>([]);
   counts = signal({ projects: 0, quotes: 0, visits: 0, payments: 0 });
   private role(): RoleId { return this.auth.user()?.rol_id ?? 1; }
   constructor() { this.load(); }
@@ -61,14 +62,14 @@ export class DashboardComponent {
     return [{ label: 'Mis proyectos', detail: 'Avance e historial', path: '/cliente/proyectos', icon: 'project' }, { label: 'Documentos', detail: 'Informes y evidencias', path: '/cliente/documentos', icon: 'document' }, { label: 'Mis pagos', detail: 'Hitos de pago', path: '/cliente/pagos', icon: 'payment' }];
   }
   load() {
-    this.loading.set(true); this.error.set(''); const role = this.role();
+    this.loading.set(true); const role = this.role();
     const empty = { data: [], pagination: { offset: 0, limit: 5, total: 0 } };
     const jobs = [this.api.page<any>('proyecto', 0, 5), role === 2 ? of(empty) : this.api.page<any>('cotizacion', 0, 5), this.api.page<any>('visita', 0, 5), role === 2 ? of(empty) : this.api.page<any>('pago', 0, 5), role === 1 ? this.api.page<any>('solicitud', 0, 4) : role === 2 ? this.api.page<any>('visita', 0, 4) : this.api.page<any>('cotizacion', 0, 4)];
     forkJoin(jobs).subscribe({
       next: ([projects, quotes, visits, payments, side]) => {
         this.rows.set(projects.data || []); this.sideRows.set(side.data || []);
         this.counts.set({ projects: projects.pagination?.total ?? projects.data?.length ?? 0, quotes: quotes.pagination?.total ?? quotes.data?.length ?? 0, visits: visits.pagination?.total ?? visits.data?.length ?? 0, payments: payments.pagination?.total ?? payments.data?.length ?? 0 }); this.loading.set(false);
-      }, error: e => { this.loading.set(false); this.error.set(apiError(e)); }
+      }, error: e => { this.loading.set(false); this.feedback.error(apiError(e), 'No se pudo cargar el panel'); }
     });
   }
 }

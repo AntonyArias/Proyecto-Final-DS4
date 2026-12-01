@@ -12,7 +12,7 @@ export const ENTITIES: Record<string, EntityDefinition> = {
   ] },
   solicitud: { key: 'solicitud', title: 'Solicitudes recibidas', singular: 'solicitud', icon: '▧', canCreate: false, canEdit: false, canDelete: false, fields: [] },
   cotizacion: { key: 'cotizacion', title: 'Cotizaciones', singular: 'cotización', icon: '▤', canCreate: true, canEdit: true, canDelete: true, fields: [
-    { key: 'solicitud_id', label: 'Solicitud vinculada (opcional)', type: 'number' }, { key: 'cliente_id', label: 'ID de cliente', type: 'number', required: true }, { key: 'servicio_id', label: 'ID de servicio', type: 'number', required: true }, { key: 'descripcion', label: 'Descripción', type: 'textarea', required: true }, { key: 'monto', label: 'Monto en CRC', type: 'number', required: true, placeholder: '150000.00' }, { key: 'moneda', label: 'Moneda', type: 'select', required: true, options: [{ label: 'CRC', value: 'CRC' }] }
+    { key: 'solicitud_id', label: 'Solicitud vinculada (opcional)', type: 'select', optionSource: 'solicitud' }, { key: 'cliente_id', label: 'Cliente', type: 'select', optionSource: 'cliente', required: true }, { key: 'servicio_id', label: 'Servicio', type: 'select', optionSource: 'servicio', required: true }, { key: 'descripcion', label: 'Descripción', type: 'textarea', required: true }, { key: 'monto', label: 'Monto en CRC', type: 'number', required: true, placeholder: '150000.00' }, { key: 'moneda', label: 'Moneda', type: 'select', required: true, options: [{ label: 'CRC', value: 'CRC' }] }
   ] },
   proyecto: { key: 'proyecto', title: 'Proyectos', singular: 'proyecto', icon: '▱', canCreate: false, canEdit: true, canDelete: false, fields: [
     { key: 'nombre', label: 'Nombre del proyecto', required: true }

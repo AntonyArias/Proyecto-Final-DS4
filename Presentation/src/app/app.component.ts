@@ -4,30 +4,31 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { AuthService } from './core/auth.service';
 import { RoleId } from './core/models';
 import { ThemeService } from './core/theme.service';
+import { AppIconComponent, AppIconName } from './shared/icon.component';
 
-interface NavItem { label: string; icon: string; path: string; roles: RoleId[]; }
-@Component({ selector: 'app-root', standalone: true, imports: [RouterOutlet, RouterLink, RouterLinkActive], templateUrl: './app.component.html' })
+interface NavItem { label: string; icon: AppIconName; path: string; roles: RoleId[]; }
+@Component({ selector: 'app-root', standalone: true, imports: [RouterOutlet, RouterLink, RouterLinkActive, AppIconComponent], templateUrl: './app.component.html' })
 export class AppComponent {
   readonly auth = inject(AuthService);
   readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
   private readonly currentPath = signal(this.router.url.split(/[?#]/, 1)[0]);
   readonly nav: NavItem[] = [
-    { label: 'Inicio', icon: '⌂', path: '/inicio', roles: [1, 2, 3] },
-    { label: 'Usuarios', icon: '♙', path: '/admin/usuarios', roles: [1] },
-    { label: 'Clientes', icon: '♧', path: '/admin/clientes', roles: [1] },
-    { label: 'Servicios', icon: '▤', path: '/admin/servicios', roles: [1] },
-    { label: 'Solicitudes', icon: '▧', path: '/admin/solicitudes', roles: [1] },
-    { label: 'Cotizaciones', icon: '▤', path: '/admin/cotizaciones', roles: [1, 3] },
-    { label: 'Proyectos', icon: '▱', path: '/admin/proyectos', roles: [1] },
-    { label: 'Bitácoras', icon: '▤', path: '/admin/bitacoras', roles: [1] },
-    { label: 'Mis proyectos', icon: '▱', path: '/cliente/proyectos', roles: [3] },
-    { label: 'Proyectos asignados', icon: '▱', path: '/tecnico/proyectos', roles: [2] },
-    { label: 'Visitas de campo', icon: '⌖', path: '/tecnico/visitas', roles: [2] },
-    { label: 'Pagos', icon: '▣', path: '/admin/pagos', roles: [1] },
-    { label: 'Mis pagos', icon: '▣', path: '/cliente/pagos', roles: [3] },
-    { label: 'Documentos', icon: '⇩', path: '/cliente/documentos', roles: [3] },
-    { label: 'Reportes', icon: '▥', path: '/reportes', roles: [1, 2, 3] }
+    { label: 'Inicio', icon: 'home', path: '/inicio', roles: [1, 2, 3] },
+    { label: 'Usuarios', icon: 'users', path: '/admin/usuarios', roles: [1] },
+    { label: 'Clientes', icon: 'client', path: '/admin/clientes', roles: [1] },
+    { label: 'Servicios', icon: 'services', path: '/admin/servicios', roles: [1] },
+    { label: 'Solicitudes', icon: 'request', path: '/admin/solicitudes', roles: [1] },
+    { label: 'Cotizaciones', icon: 'quote', path: '/admin/cotizaciones', roles: [1, 3] },
+    { label: 'Proyectos', icon: 'project', path: '/admin/proyectos', roles: [1] },
+    { label: 'Bitácoras', icon: 'logs', path: '/admin/bitacoras', roles: [1] },
+    { label: 'Mis proyectos', icon: 'project', path: '/cliente/proyectos', roles: [3] },
+    { label: 'Proyectos asignados', icon: 'project', path: '/tecnico/proyectos', roles: [2] },
+    { label: 'Visitas de campo', icon: 'visit', path: '/tecnico/visitas', roles: [2] },
+    { label: 'Pagos', icon: 'payment', path: '/admin/pagos', roles: [1] },
+    { label: 'Mis pagos', icon: 'payment', path: '/cliente/pagos', roles: [3] },
+    { label: 'Documentos', icon: 'document', path: '/cliente/documentos', roles: [3] },
+    { label: 'Reportes', icon: 'report', path: '/reportes', roles: [1, 2, 3] }
   ];
   constructor() {
     this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {

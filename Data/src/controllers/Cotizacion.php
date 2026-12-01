@@ -1,6 +1,5 @@
 <?php
 namespace App\controllers;
-use App\Repositories\CotizacionRepository;
 use App\Services\CotizacionService;
 use App\Services\AutorizacionService;
 use App\Services\ValidacionService as v;
@@ -11,24 +10,11 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 class Cotizacion {
     public function __construct(private ContainerInterface $container) {}
     public function read(Request $request, Response $response, array $args): Response {
-        $actor = $request->getAttribute('usuario'); AutorizacionService::roles($actor, 1, 3);
-        if (isset($args['id'])) {
-            $id = v::id($args['id']);
-            $data = (new CotizacionRepository())->find($id, $actor)->toArray();
-            $data['historial'] = \Illuminate\Database\Capsule\Manager::table('historial_cotizaciones')->where('cotizacion_id', $id)->orderBy('id')->get()->all();
-            return $this->json($response, ['data' => $data]);
-        }
+        if (isset($args['id'])) return $this->json($response, ['data' => (new CotizacionService())->detalle($request->getAttribute('usuario'), v::id($args['id']))]);
         return $this->filter($request, $response, ['offset' => 0, 'limit' => 20]);
     }
     public function filter(Request $request, Response $response, array $args): Response {
-        $actor = $request->getAttribute('usuario'); AutorizacionService::roles($actor, 1, 3);
-        [$offset, $limit] = v::pagina($args); $params = $request->getQueryParams();
-        $query = (new CotizacionRepository())->query($actor);
-        if (isset($params['estado'])) $query->where('cotizaciones.estado', v::texto($params, 'estado', 30));
-        foreach (['cliente_id', 'servicio_id'] as $campo) if (isset($params[$campo])) $query->where('cotizaciones.' . $campo, v::id($params[$campo]));
-        $total = (clone $query)->count('cotizaciones.id');
-        $data = $query->orderByDesc('cotizaciones.id')->offset($offset)->limit($limit)->get()->toArray();
-        return $this->json($response, ['data' => $data, 'pagination' => compact('offset', 'limit', 'total')]);
+        return $this->json($response, (new CotizacionService())->listar($request->getAttribute('usuario'), $request->getQueryParams(), $args));
     }
     public function create(Request $request, Response $response, array $args): Response {
         return $this->json($response, ['data' => (new CotizacionService())->guardar($request->getAttribute('usuario'), $request->getParsedBody() ?? [])], 201);

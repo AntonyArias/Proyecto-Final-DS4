@@ -44,7 +44,7 @@ CREATE TABLE solicitudes (
     email VARCHAR(150) NOT NULL,
     telefono VARCHAR(30),
     descripcion TEXT NOT NULL,
-    estado ENUM('Recibida', 'Cotizada') NOT NULL DEFAULT 'Recibida',
+    estado ENUM('Recibida', 'Cotizada', 'Cancelada') NOT NULL DEFAULT 'Recibida',
     fecha_registro DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_solicitudes_cliente FOREIGN KEY (cliente_id) REFERENCES clientes(id),
     FOREIGN KEY (servicio_id) REFERENCES servicios(id)
@@ -74,7 +74,7 @@ CREATE TABLE proyectos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     cotizacion_id INT NOT NULL UNIQUE,
     nombre VARCHAR(150) NOT NULL,
-    estado ENUM('Aprobada', 'En campo', 'Informe entregado', 'Facturada') NOT NULL DEFAULT 'Aprobada',
+    estado ENUM('Aprobada', 'En campo', 'Informe entregado', 'Facturada', 'Cancelado') NOT NULL DEFAULT 'Aprobada',
     informe_referencia VARCHAR(500),
     factura_referencia VARCHAR(150),
     fecha_registro DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -139,6 +139,8 @@ CREATE TABLE visitas (
     latitud DECIMAL(10,7) NOT NULL,
     longitud DECIMAL(10,7) NOT NULL,
     huella CHAR(64) NOT NULL,
+    revision INT NOT NULL DEFAULT 1,
+    anulada BOOLEAN NOT NULL DEFAULT 0,
     fecha_registro DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (proyecto_id) REFERENCES proyectos(id),
     FOREIGN KEY (tecnico_id) REFERENCES usuarios(id),
@@ -324,4 +326,32 @@ CREATE TABLE IF NOT EXISTS historial_cotizaciones (
     fecha_registro DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (cotizacion_id) REFERENCES cotizaciones(id) ON DELETE CASCADE,
     FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+);
+
+CREATE TABLE IF NOT EXISTS historial_solicitudes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    solicitud_id INT NOT NULL,
+    usuario_id INT,
+    accion VARCHAR(30) NOT NULL,
+    datos_anteriores JSON,
+    datos_nuevos JSON NOT NULL,
+    motivo VARCHAR(500),
+    fecha_registro DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (solicitud_id) REFERENCES solicitudes(id),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+    INDEX (solicitud_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS historial_visitas (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    visita_id INT NOT NULL,
+    usuario_id INT,
+    accion VARCHAR(30) NOT NULL,
+    datos_anteriores JSON,
+    datos_nuevos JSON NOT NULL,
+    motivo VARCHAR(500),
+    fecha_registro DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (visita_id) REFERENCES visitas(id),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+    INDEX (visita_id, id)
 );

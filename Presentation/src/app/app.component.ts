@@ -29,6 +29,7 @@ export class AppComponent {
     { label: 'Mis proyectos', icon: 'project', path: '/cliente/proyectos', roles: [3] },
     { label: 'Proyectos asignados', icon: 'project', path: '/tecnico/proyectos', roles: [2] },
     { label: 'Visitas de campo', icon: 'visit', path: '/tecnico/visitas', roles: [2] },
+    { label: 'Mis bitácoras', icon: 'logs', path: '/tecnico/bitacoras', roles: [2] },
     { label: 'Pagos', icon: 'payment', path: '/admin/pagos', roles: [1] },
     { label: 'Mis pagos', icon: 'payment', path: '/cliente/pagos', roles: [3] },
     { label: 'Documentos', icon: 'document', path: '/cliente/documentos', roles: [3] },

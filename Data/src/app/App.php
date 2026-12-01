@@ -40,7 +40,9 @@ $errorMiddleware->setDefaultErrorHandler(function($request, Throwable $exception
     $message = $status === 409 && $exception instanceof \Illuminate\Database\QueryException ? 'Registro duplicado o relacionado con otros datos.'
         : ($status >= 500 ? 'No fue posible completar la operación de datos.' : $exception->getMessage());
     $response = $app->getResponseFactory()->createResponse($status);
-    $response->getBody()->write(json_encode(['error' => $message], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+    $payload = ['error' => $message];
+    if ($exception instanceof \App\Exceptions\ValidacionException) $payload['errors'] = $exception->errors;
+    $response->getBody()->write(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     return $response->withHeader('Content-Type', 'application/json; charset=utf-8');
 });
 $app->run();

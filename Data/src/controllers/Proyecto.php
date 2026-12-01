@@ -1,6 +1,5 @@
 <?php
 namespace App\controllers;
-use App\Repositories\ProyectoRepository;
 use App\Services\ProyectoService;
 use App\Services\AutorizacionService;
 use App\Services\ValidacionService as v;
@@ -15,28 +14,17 @@ class Proyecto {
         return $this->filter($request, $response, ['offset' => 0, 'limit' => 20]);
     }
     public function filter(Request $request, Response $response, array $args): Response {
-        $actor = $request->getAttribute('usuario');
-        [$offset, $limit] = v::pagina($args); $params = $request->getQueryParams();
-        $query = (new ProyectoRepository())->query($actor);
-        if (isset($params['estado'])) $query->where('proyectos.estado', v::texto($params, 'estado', 30));
-        if (isset($params['nombre'])) $query->where('proyectos.nombre', 'LIKE', '%' . v::texto($params, 'nombre', 150, false) . '%');
-        foreach (['cliente_id', 'servicio_id'] as $campo) if (isset($params[$campo])) $query->where('cotizaciones.' . $campo, v::id($params[$campo]));
-        $total = (clone $query)->count('proyectos.id');
-        $data = $query->orderByDesc('proyectos.id')->offset($offset)->limit($limit)->get()->toArray();
-        if ($actor['rol_id'] === 2) foreach ($data as &$fila) unset($fila['monto'], $fila['moneda']);
-        return $this->json($response, ['data' => $data, 'pagination' => compact('offset', 'limit', 'total')]);
+        return $this->json($response, (new ProyectoService())->listar($request->getAttribute('usuario'), $request->getQueryParams(), $args));
+    }
+    public function create(Request $request, Response $response, array $args): Response {
+        $result = (new ProyectoService())->crear($request->getAttribute('usuario'), $request->getParsedBody() ?? []);
+        return $this->json($response, $result, $result['repetido'] ? 200 : 201);
     }
     public function update(Request $request, Response $response, array $args): Response {
-        $actor = $request->getAttribute('usuario');
-        AutorizacionService::roles($actor, 1);
-        $id = v::id($args['id']);
-        $data = $request->getParsedBody() ?? [];
-        $nombre = v::texto($data, 'nombre', 150);
-        \Illuminate\Database\Capsule\Manager::connection()->transaction(function() use ($id, $actor, $nombre) {
-            (new ProyectoRepository())->find($id, $actor, true);
-            \App\Models\Proyecto::query()->where('id', $id)->update(['nombre' => $nombre]);
-        });
-        return $this->json($response, ['data' => (new ProyectoService())->detalle($actor, $id)]);
+        return $this->json($response, ['data' => (new ProyectoService())->actualizar($request->getAttribute('usuario'), v::id($args['id']), $request->getParsedBody() ?? [])]);
+    }
+    public function delete(Request $request, Response $response, array $args): Response {
+        return $this->json($response, ['data' => (new ProyectoService())->cancelar($request->getAttribute('usuario'), v::id($args['id']), $request->getParsedBody() ?? [])]);
     }
     public function changeState(Request $request, Response $response, array $args): Response {
         return $this->json($response, ['data' => (new ProyectoService())->estado($request->getAttribute('usuario'), v::id($args['id']), $request->getParsedBody() ?? [])]);

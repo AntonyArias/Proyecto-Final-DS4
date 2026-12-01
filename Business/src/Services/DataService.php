@@ -50,8 +50,8 @@ final class DataService
         ]);
     }
 
-    public function delete(string $path): ResponseInterface {
-        return $this->client->request('DELETE', ltrim($path, '/'));
+    public function delete(string $path, ?string $body = null): ResponseInterface {
+        return $this->client->request('DELETE', ltrim($path, '/'), $body === null ? [] : ['body' => $body, 'headers' => ['Content-Type' => 'application/json']]);
     }
 
     public function upload(string $path, string $uuid, \Psr\Http\Message\UploadedFileInterface $file): ResponseInterface {

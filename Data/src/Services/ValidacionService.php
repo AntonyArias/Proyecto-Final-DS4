@@ -3,6 +3,9 @@ declare(strict_types=1);
 namespace App\Services;
 
 final class ValidacionService {
+    public static function validar(array $errors): void {
+        if ($errors !== []) throw new \App\Exceptions\ValidacionException($errors);
+    }
     public static function salida(array $data): array {
         foreach ($data as $campo => &$valor) {
             if (is_object($valor)) $valor = self::salida((array) $valor);

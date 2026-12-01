@@ -1,8 +1,5 @@
 <?php
 namespace App\controllers;
-use App\Models\Visita as VisitaModel;
-use App\Repositories\VisitaRepository;
-use App\Repositories\ReporteRepository;
 use App\Services\VisitaService;
 use App\Services\AutorizacionService;
 use App\Services\ValidacionService as v;
@@ -17,18 +14,16 @@ class Visita {
         return $this->filter($request, $response, ['offset' => 0, 'limit' => 20]);
     }
     public function readUuid(Request $request, Response $response, array $args): Response {
-        $visita = VisitaModel::query()->where('uuid', v::uuid($args['uuid']))->first();
-        if (!$visita) throw new \RuntimeException('Visita no encontrada.', 404);
-        return $this->json($response, ['data' => (new VisitaService())->detalle($request->getAttribute('usuario'), $visita->id)]);
+        return $this->json($response, ['data' => (new VisitaService())->porUuid($request->getAttribute('usuario'), $args['uuid'])]);
     }
     public function filter(Request $request, Response $response, array $args): Response {
-        [$offset, $limit] = v::pagina($args); $params = $request->getQueryParams();
-        $query = (new VisitaRepository())->query($request->getAttribute('usuario'));
-        if (isset($params['proyecto_id'])) $query->where('proyecto_id', v::id($params['proyecto_id']));
-        ReporteRepository::fechas($query, $params, 'fecha_captura');
-        $total = (clone $query)->count('id');
-        $data = $query->orderByDesc('fecha_captura')->orderByDesc('id')->offset($offset)->limit($limit)->get()->toArray();
-        return $this->json($response, ['data' => $data, 'pagination' => compact('offset', 'limit', 'total')]);
+        return $this->json($response, (new VisitaService())->listar($request->getAttribute('usuario'), $request->getQueryParams(), $args));
+    }
+    public function update(Request $request, Response $response, array $args): Response {
+        return $this->json($response, ['data' => (new VisitaService())->actualizar($request->getAttribute('usuario'), v::id($args['id']), $request->getParsedBody() ?? [])]);
+    }
+    public function delete(Request $request, Response $response, array $args): Response {
+        return $this->json($response, ['data' => (new VisitaService())->anular($request->getAttribute('usuario'), v::id($args['id']), $request->getParsedBody() ?? [])]);
     }
     public function create(Request $request, Response $response, array $args): Response {
         $result = (new VisitaService())->sincronizar($request->getAttribute('usuario'), $request->getParsedBody() ?? []);

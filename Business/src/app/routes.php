@@ -39,6 +39,8 @@ $app->group('/api', function(RouteCollectorProxy $api) {
         $endpoint->delete('/{id}', Servicio::class . ':delete');
     });
     $api->group('/solicitud', function(RouteCollectorProxy $endpoint) {
+        $endpoint->put('/{id}', Solicitud::class . ':update');
+        $endpoint->delete('/{id}', Solicitud::class . ':delete');
         $endpoint->post('', Solicitud::class . ':create');
         $endpoint->get('[/{id}]', Solicitud::class . ':read');
         $endpoint->get('/filter/{offset}/{limit}', Solicitud::class . ':filter');
@@ -52,6 +54,8 @@ $app->group('/api', function(RouteCollectorProxy $api) {
         $endpoint->post('/{id}/estado', Cotizacion::class . ':changeState');
     });
     $api->group('/proyecto', function(RouteCollectorProxy $endpoint) {
+        $endpoint->post('', Proyecto::class . ':create');
+        $endpoint->delete('/{id}', Proyecto::class . ':delete');
         $endpoint->get('[/{id}]', Proyecto::class . ':read');
         $endpoint->get('/filter/{offset}/{limit}', Proyecto::class . ':filter');
         $endpoint->post('/{id}/estado', Proyecto::class . ':changeState');
@@ -66,6 +70,8 @@ $app->group('/api', function(RouteCollectorProxy $api) {
         $endpoint->delete('/{id}', Pago::class . ':delete');
     });
     $api->group('/visita', function(RouteCollectorProxy $endpoint) {
+        $endpoint->put('/{id}', Visita::class . ':update');
+        $endpoint->delete('/{id}', Visita::class . ':delete');
         $endpoint->get('[/{id}]', Visita::class . ':read');
         $endpoint->get('/filter/{offset}/{limit}', Visita::class . ':filter');
         $endpoint->post('', Visita::class . ':create');

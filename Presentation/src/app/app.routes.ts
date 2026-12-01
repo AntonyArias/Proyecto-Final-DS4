@@ -21,6 +21,7 @@ export const routes: Routes = [
   { path: 'cliente/documentos', canActivate: [authGuard], data: { roles: [3] }, loadComponent: () => import('./features/client-documents.component').then(m => m.ClientDocumentsComponent) },
   { path: 'tecnico/proyectos', canActivate: [authGuard], data: { roles: [2], entity: 'proyecto' }, loadComponent: () => import('./features/resource-page.component').then(m => m.ResourcePageComponent) },
   { path: 'tecnico/visitas', canActivate: [authGuard], data: { roles: [2], entity: 'visita' }, loadComponent: () => import('./features/technician-visits.component').then(m => m.TechnicianVisitsComponent) },
+  { path: 'tecnico/bitacoras', canActivate: [authGuard], data: { roles: [2], entity: 'visita' }, loadComponent: () => import('./features/resource-page.component').then(m => m.ResourcePageComponent) },
   { path: 'reportes', canActivate: [authGuard], data: { roles: [1, 2, 3] }, loadComponent: () => import('./features/reports.component').then(m => m.ReportsComponent) },
   { path: '403', loadComponent: () => import('./features/error.component').then(m => m.ErrorComponent) },
   { path: '**', loadComponent: () => import('./features/error.component').then(m => m.ErrorComponent) }

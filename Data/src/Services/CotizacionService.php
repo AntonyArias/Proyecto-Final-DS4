@@ -11,16 +11,34 @@ use App\Services\ValidacionService as v;
 use Illuminate\Database\Capsule\Manager as DB;
 
 class CotizacionService {
+    public function detalle(array $actor, int $id): array {
+        AutorizacionService::roles($actor, 1, 3);
+        $data = (new CotizacionRepository())->find($id, $actor)->toArray();
+        $data['historial'] = DB::table('historial_cotizaciones')->where('cotizacion_id', $id)->orderBy('id')->get()->all();
+        return $data;
+    }
+    public function listar(array $actor, array $params, array $pagina): array {
+        AutorizacionService::roles($actor, 1, 3);
+        [$offset, $limit] = v::pagina($pagina);
+        $query = (new CotizacionRepository())->query($actor);
+        if (isset($params['estado'])) $query->where('cotizaciones.estado', v::texto($params, 'estado', 30));
+        foreach (['cliente_id', 'servicio_id'] as $campo) if (isset($params[$campo])) $query->where('cotizaciones.' . $campo, v::id($params[$campo]));
+        $total = (clone $query)->count('cotizaciones.id');
+        $data = $query->orderByDesc('cotizaciones.id')->offset($offset)->limit($limit)->get()->toArray();
+        return ['data' => $data, 'pagination' => compact('offset', 'limit', 'total')];
+    }
     public function guardar(array $actor, array $input, ?int $id = null): array {
         AutorizacionService::roles($actor, 1);
         return DB::connection()->transaction(function() use ($actor, $input, $id) {
             $registro = $id ? (new CotizacionRepository())->find($id, $actor, true) : null;
+            $solicitudAnterior = $registro?->solicitud_id;
             if ($registro && $registro->estado !== 'Cotizacion') throw new \RuntimeException('Solo se puede editar una cotización en borrador.', 409);
             $data = array_replace($registro ? $registro->getAttributes() : ['solicitud_id' => null, 'moneda' => 'CRC'], $input);
             $solicitud = null;
             if ($data['solicitud_id'] !== null) {
                 $solicitud = Solicitud::query()->where('id', v::id($data['solicitud_id']))->lockForUpdate()->first();
                 if (!$solicitud) throw new \InvalidArgumentException('Solicitud no encontrada.', 422);
+                if ($solicitud->estado === 'Cancelada') throw new \RuntimeException('No se cotiza una solicitud cancelada.', 409);
                 if ($solicitud->cliente_id !== null) {
                     if (isset($data['cliente_id']) && v::id($data['cliente_id']) !== $solicitud->cliente_id) throw new \InvalidArgumentException('La cotización debe pertenecer al cliente que realizó la solicitud.', 422);
                     $data['cliente_id'] = $solicitud->cliente_id;
@@ -36,7 +54,10 @@ class CotizacionService {
             $data['monto'] = v::monto($centimos);
             if ($solicitud) {
                 if (!$solicitud || $solicitud->servicio_id !== $servicio->id) throw new \InvalidArgumentException('La solicitud no corresponde al servicio.', 422);
-                $solicitud->estado = 'Cotizada'; $solicitud->save();
+                if ($solicitud->estado !== 'Cotizada') {
+                    $antes = $solicitud->toArray(); $solicitud->estado = 'Cotizada'; $solicitud->save();
+                    HistorialService::registrar('solicitud', $solicitud->id, $actor, 'Cotizacion', $antes, $solicitud->fresh()->toArray(), 'Solicitud incorporada a una cotización.');
+                }
             }
             $data = array_intersect_key($data, array_flip(['solicitud_id', 'cliente_id', 'servicio_id', 'descripcion', 'monto', 'moneda']));
             if ($registro) { $registro->fill($data); $registro->save(); }
@@ -44,6 +65,7 @@ class CotizacionService {
                 $registro = Cotizacion::create($data + ['creado_por' => $actor['id']]);
                 DB::table('historial_cotizaciones')->insert(['cotizacion_id' => $registro->id, 'usuario_id' => $actor['id'], 'estado_nuevo' => 'Cotizacion']);
             }
+            if ($solicitudAnterior !== null && $solicitudAnterior !== $registro->solicitud_id) $this->liberarSolicitud($solicitudAnterior, $actor);
             return $registro->fresh()->toArray();
         });
     }
@@ -71,9 +93,8 @@ class CotizacionService {
                 if ($registro->estado !== 'Enviada') throw new \RuntimeException('Envíe la cotización antes de aprobarla.', 409);
                 $registro->estado = 'Aprobada'; $registro->aprobado_por = $actor['id']; $registro->fecha_aprobacion = gmdate('Y-m-d H:i:s'); $registro->save();
                 DB::table('historial_cotizaciones')->insert(['cotizacion_id' => $id, 'usuario_id' => $actor['id'], 'estado_anterior' => 'Enviada', 'estado_nuevo' => 'Aprobada']);
-                $proyecto = Proyecto::create(['cotizacion_id' => $id, 'nombre' => 'Proyecto ' . $id, 'estado' => 'Aprobada']);
-                DB::table('historial_estados')->insert(['proyecto_id' => $proyecto->id, 'usuario_id' => $actor['id'], 'estado_nuevo' => 'Aprobada', 'motivo' => 'Cotización aceptada por el cliente.']);
-                return ['cotizacion' => $registro->toArray(), 'proyecto' => $proyecto->fresh()->toArray(), 'repetido' => false];
+                $resultado = (new ProyectoService())->crear($actor, ['cotizacion_id' => $id, 'nombre' => $data['nombre_proyecto'] ?? null]);
+                return ['cotizacion' => $registro->toArray(), 'proyecto' => $resultado['data'], 'repetido' => false];
             }
             $permitidos = ['Cotizacion' => ['Enviada', 'Rechazada'], 'Enviada' => ['Rechazada']];
             if (!in_array($estado, $permitidos[$registro->estado] ?? [], true)) throw new \RuntimeException('Transición de cotización no permitida.', 409);
@@ -87,7 +108,16 @@ class CotizacionService {
         DB::connection()->transaction(function() use ($actor, $id) {
             $registro = (new CotizacionRepository())->find($id, $actor, true);
             if ($registro->estado !== 'Cotizacion') throw new \RuntimeException('Solo se elimina una cotización en borrador.', 409);
+            $solicitudId = $registro->solicitud_id;
             $registro->delete();
+            if ($solicitudId !== null) $this->liberarSolicitud($solicitudId, $actor);
         });
+    }
+    private function liberarSolicitud(int $id, array $actor): void {
+        $solicitud = Solicitud::query()->where('id', $id)->lockForUpdate()->first();
+        if ($solicitud && $solicitud->estado === 'Cotizada' && !Cotizacion::query()->where('solicitud_id', $id)->exists()) {
+            $antes = $solicitud->toArray(); $solicitud->estado = 'Recibida'; $solicitud->save();
+            HistorialService::registrar('solicitud', $id, $actor, 'Reapertura', $antes, $solicitud->fresh()->toArray(), 'La solicitud quedó sin cotizaciones vinculadas.');
+        }
     }
 }

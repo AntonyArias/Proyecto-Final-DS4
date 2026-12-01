@@ -33,13 +33,13 @@ class ReporteRepository {
         return $this->base($actor, $params)->select('proyectos.estado')->selectRaw('COUNT(proyectos.id) as total')->groupBy('proyectos.estado')->orderBy('proyectos.estado');
     }
     public function visitas(array $actor, array $params) {
-        $query = $this->base($actor, $params)->join('visitas', 'visitas.proyecto_id', '=', 'proyectos.id');
+        $query = $this->base($actor, $params)->join('visitas', 'visitas.proyecto_id', '=', 'proyectos.id')->where('visitas.anulada', false);
         self::fechas($query, $params, 'visitas.fecha_captura');
         return $query->select('proyectos.id as proyecto_id', 'proyectos.nombre as proyecto')->selectRaw('COUNT(visitas.id) as total_visitas')
             ->groupBy('proyectos.id', 'proyectos.nombre')->orderBy('proyectos.id');
     }
     public function mapa(array $actor, array $params) {
-        $query = $this->base($actor, $params)->join('visitas', 'visitas.proyecto_id', '=', 'proyectos.id');
+        $query = $this->base($actor, $params)->join('visitas', 'visitas.proyecto_id', '=', 'proyectos.id')->where('visitas.anulada', false);
         self::fechas($query, $params, 'visitas.fecha_captura');
         return $query->select('visitas.id', 'visitas.uuid', 'proyectos.id as proyecto_id', 'proyectos.nombre as proyecto', 'visitas.fecha_captura', 'visitas.latitud', 'visitas.longitud')
             ->orderBy('visitas.fecha_captura')->orderBy('visitas.id');

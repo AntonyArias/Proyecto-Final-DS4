@@ -61,6 +61,22 @@ class Proyecto {
         } catch (\JsonException) { return $this->json($response, ['error' => 'El cuerpo debe ser un objeto JSON válido.'], 400); }
     }
 
+    public function create(Request $request, Response $response, array $args): Response {
+        try {
+            $data = $this->datos($request);
+            return $this->forward($response, $this->container->get(DataService::class)->post('proyecto', json_encode($data, JSON_THROW_ON_ERROR)));
+        } catch (ConnectException | RequestException) {
+            return $this->json($response, ['error' => 'El servicio de datos no está disponible.'], 502);
+        } catch (\JsonException) { return $this->json($response, ['error' => 'El cuerpo debe ser un objeto JSON válido.'], 400); }
+    }
+    public function delete(Request $request, Response $response, array $args): Response {
+        try {
+            $data = $this->datos($request);
+            return $this->forward($response, $this->container->get(DataService::class)->delete('proyecto/' . rawurlencode($args['id']), json_encode($data, JSON_THROW_ON_ERROR)));
+        } catch (ConnectException | RequestException) {
+            return $this->json($response, ['error' => 'El servicio de datos no está disponible.'], 502);
+        } catch (\JsonException) { return $this->json($response, ['error' => 'El cuerpo debe ser un objeto JSON válido.'], 400); }
+    }
     private function datos(Request $request): array {
         $request->getBody()->rewind();
         $body = (string) $request->getBody();

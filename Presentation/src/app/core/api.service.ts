@@ -14,7 +14,7 @@ export class ApiService {
   }
   post<T>(path: string, body: unknown) { return this.http.post<T>(`${this.base}${path}`, body); }
   put<T>(path: string, body: unknown) { return this.http.put<T>(`${this.base}${path}`, body); }
-  delete<T>(path: string) { return this.http.delete<T>(`${this.base}${path}`); }
+  delete<T>(path: string, body?: unknown) { return this.http.delete<T>(`${this.base}${path}`, { body }); }
   blob(path: string) { return this.http.get(`${this.base}${path}`, { responseType: 'blob' }); }
   page<T>(entity: EntityKey, offset = 0, limit = 20, filters: Record<string, string | number | null> = {}) { return this.get<PageResult<T>>(`/${entity}/filter/${offset}/${limit}`, filters); }
   one<T>(entity: EntityKey, id: string | number) { return this.get<T>(`/${entity}/${id}`); }

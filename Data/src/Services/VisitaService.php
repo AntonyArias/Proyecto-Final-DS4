@@ -3,11 +3,67 @@ namespace App\Services;
 use App\Models\Visita;
 use App\Models\Evidencia;
 use App\Repositories\ProyectoRepository;
+use App\Repositories\VisitaRepository;
+use App\Repositories\ReporteRepository;
 use App\Services\ValidacionService as v;
 use Illuminate\Database\Capsule\Manager as DB;
 use Psr\Http\Message\UploadedFileInterface;
 
 class VisitaService {
+    public function listar(array $actor, array $params, array $pagina): array {
+        AutorizacionService::roles($actor, 1, 2, 3);
+        if (isset($params['incluir_anuladas']) && !in_array((string) $params['incluir_anuladas'], ['0', '1'], true)) throw new \InvalidArgumentException('incluir_anuladas debe ser 0 o 1.', 422);
+        $query = (new VisitaRepository())->query($actor, ($params['incluir_anuladas'] ?? '0') === '1');
+        if (isset($params['proyecto_id'])) $query->where('visitas.proyecto_id', v::id($params['proyecto_id']));
+        ReporteRepository::fechas($query, $params, 'visitas.fecha_captura');
+        return PaginacionService::pagina($query->orderByDesc('visitas.fecha_captura')->orderByDesc('visitas.id'), $pagina, 'visitas.id');
+    }
+    public function porUuid(array $actor, string $uuid): array {
+        $visita = Visita::query()->where('uuid', v::uuid($uuid))->first();
+        if (!$visita) throw new \RuntimeException('Visita no encontrada.', 404);
+        return $this->detalle($actor, $visita->id);
+    }
+    private function autor(array $actor, Visita $visita): void {
+        AutorizacionService::roles($actor, 1, 2);
+        if ($actor['rol_id'] === 2 && $visita->tecnico_id !== $actor['id']) throw new \RuntimeException('Solo el autor o un administrador puede corregir o anular la visita.', 403);
+    }
+    public function actualizar(array $actor, int $id, array $input): array {
+        AutorizacionService::roles($actor, 1, 2);
+        return DB::connection()->transaction(function() use ($actor, $id, $input) {
+            $visible = (new VisitaRepository())->find($id, $actor);
+            $proyecto = (new ProyectoRepository())->find($visible->proyecto_id, $actor, true);
+            $visita = Visita::query()->where('id', $id)->lockForUpdate()->firstOrFail();
+            $this->autor($actor, $visita);
+            if ($visita->anulada || $proyecto->estado !== 'En campo') throw new \RuntimeException('Solo se corrigen visitas vigentes de proyectos en campo.', 409);
+            if (v::id($input['revision'] ?? null) !== $visita->revision) throw new \RuntimeException('La visita cambió. Actualice el listado antes de corregirla.', 409);
+            foreach (['uuid', 'proyecto_id', 'tecnico_id'] as $campo) if (isset($input[$campo]) && (string) $input[$campo] !== (string) $visita->$campo) throw new \InvalidArgumentException('No se modifica la identidad, el proyecto ni el autor de una visita.', 422);
+            $motivo = v::texto($input, 'motivo', 500);
+            $antes = $visita->toArray();
+            $input = array_intersect_key($input, array_flip(['fecha_captura', 'observaciones', 'latitud', 'longitud']));
+            $normalizado = self::normalizar(array_replace(v::salida($antes), $input));
+            unset($normalizado['uuid'], $normalizado['proyecto_id']);
+            $visita->fill($normalizado); $visita->revision++; $visita->save();
+            // La huella de captura se conserva para que un reintento offline no sobrescriba una corrección.
+            HistorialService::registrar('visita', $id, $actor, 'Correccion', $antes, $visita->fresh()->toArray(), $motivo);
+            return $this->detalle($actor, $id);
+        });
+    }
+    public function anular(array $actor, int $id, array $input): array {
+        AutorizacionService::roles($actor, 1, 2);
+        return DB::connection()->transaction(function() use ($actor, $id, $input) {
+            $visible = (new VisitaRepository())->find($id, $actor);
+            $proyecto = (new ProyectoRepository())->find($visible->proyecto_id, $actor, true);
+            $visita = Visita::query()->where('id', $id)->lockForUpdate()->firstOrFail();
+            $this->autor($actor, $visita);
+            if ($visita->anulada) return $this->detalle($actor, $id);
+            if ($proyecto->estado !== 'En campo') throw new \RuntimeException('No se anulan visitas después del cierre del trabajo de campo.', 409);
+            if (v::id($input['revision'] ?? null) !== $visita->revision) throw new \RuntimeException('La visita cambió. Actualice el listado antes de anularla.', 409);
+            $motivo = v::texto($input, 'motivo', 500);
+            $antes = $visita->toArray(); $visita->anulada = true; $visita->revision++; $visita->save();
+            HistorialService::registrar('visita', $id, $actor, 'Anulacion', $antes, $visita->fresh()->toArray(), $motivo);
+            return $this->detalle($actor, $id);
+        });
+    }
     public static function normalizar(array $data): array {
         $result = ['uuid' => v::uuid($data['uuid'] ?? null), 'proyecto_id' => v::id($data['proyecto_id'] ?? null),
             'fecha_captura' => v::fecha($data['fecha_captura'] ?? null), 'observaciones' => v::texto($data, 'observaciones', 10000)];
@@ -28,13 +84,16 @@ class VisitaService {
         AutorizacionService::roles($actor, 2);
         $data = self::normalizar($data);
         return DB::connection()->transaction(function() use ($actor, $data) {
-            (new ProyectoRepository())->find($data['proyecto_id'], $actor, true);
+            $proyecto = (new ProyectoRepository())->find($data['proyecto_id'], $actor, true);
             $visita = Visita::query()->where('uuid', $data['uuid'])->first();
             if ($visita) {
                 if ($visita->tecnico_id !== $actor['id'] || !hash_equals($visita->huella, self::huella($data))) throw new \RuntimeException('El UUID ya corresponde a otra visita o contenido.', 409);
+                if ($visita->anulada) throw new \RuntimeException('La visita fue anulada y no se reactiva mediante sincronización.', 409);
                 return ['data' => $this->detalle($actor, $visita->id), 'repetido' => true];
             }
+            if ($proyecto->estado !== 'En campo') throw new \RuntimeException('Las visitas nuevas requieren un proyecto en campo.', 409);
             $visita = Visita::create($data + ['tecnico_id' => $actor['id'], 'huella' => self::huella($data)]);
+            HistorialService::registrar('visita', $visita->id, $actor, 'Captura', null, $visita->fresh()->toArray());
             return ['data' => $this->detalle($actor, $visita->id), 'repetido' => false];
         });
     }
@@ -44,6 +103,7 @@ class VisitaService {
         (new ProyectoRepository())->find($visita->proyecto_id, $actor);
         $data = $visita->toArray();
         $data['evidencias'] = Evidencia::query()->where('visita_id', $id)->orderBy('id')->get()->toArray();
+        $data['historial'] = HistorialService::leer('visita', $id);
         return $data;
     }
     public static function almacenamiento(): string {
@@ -64,13 +124,15 @@ class VisitaService {
         $sha = hash('sha256', $bytes); $archivoCreado = null;
         try {
             return DB::connection()->transaction(function() use ($actor, $id, $uuid, $visita, $bytes, $sha, $mime, $extensiones, &$archivoCreado) {
-                Visita::query()->where('id', $id)->lockForUpdate()->firstOrFail();
+                $proyecto = (new ProyectoRepository())->find($visita['proyecto_id'], $actor, true);
+                $registro = Visita::query()->where('id', $id)->lockForUpdate()->firstOrFail();
                 $evidencia = Evidencia::query()->where('visita_id', $id)->where('uuid', $uuid)->first();
                 if ($evidencia) {
                     if (!hash_equals($evidencia->sha256, $sha)) throw new \RuntimeException('El UUID de la evidencia tiene otros bytes.', 409);
                     if (!is_file(self::almacenamiento() . '/' . $evidencia->ruta)) throw new \RuntimeException('Evidencia temporalmente no disponible.', 503);
                     return ['data' => $this->detalle($actor, $id), 'repetido' => true];
                 }
+                if ($registro->anulada || $proyecto->estado !== 'En campo') throw new \RuntimeException('No se añaden fotografías a una visita anulada o fuera de la fase de campo.', 409);
                 if (Evidencia::query()->where('visita_id', $id)->count() >= 5) throw new \InvalidArgumentException('Máximo cinco fotos por visita.', 422);
                 $ruta = $visita['uuid'] . '/' . $uuid . '.' . $extensiones[$mime];
                 $path = self::almacenamiento() . '/' . $ruta;

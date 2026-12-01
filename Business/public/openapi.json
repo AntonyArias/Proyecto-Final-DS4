@@ -1909,7 +1909,7 @@
         "tags": [
           "Gestión"
         ],
-        "description": "Solo Cliente con perfil activo. El servidor vincula la solicitud al dueño del JWT e ignora identidades enviadas por el formulario.",
+        "description": "Admin o Cliente. El cliente obtiene identidad y asociación de su sesión. Admin puede crear en nombre de un cliente activo o registrar una solicitud de invitado con contacto. Creación e historial en una transacción.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2090,6 +2090,168 @@
                   "required": [
                     "data"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "put": {
+        "summary": "Corregir una solicitud sin cotizaciones",
+        "operationId": "put__solicitud__id",
+        "tags": [
+          "Gestión"
+        ],
+        "description": "Admin o cliente propietario. Solo Recibida y sin cotizaciones. El cliente no altera identidad ni asociación; los datos de contacto se obtienen del perfil. Conserva antes/después y actor.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitudUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Solicitud"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Cancelar una solicitud sin cotizaciones",
+        "operationId": "delete__solicitud__id",
+        "tags": [
+          "Gestión"
+        ],
+        "description": "Admin o cliente propietario. DELETE lógico, motivo obligatorio; estado Cancelada. No elimina el registro ni su historial. No admite solicitudes cotizadas. Repetir una cancelación ya aplicada no duplica historial.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "motivo"
+                ],
+                "properties": {
+                  "motivo": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Solicitud"
+                    }
+                  }
                 }
               }
             }
@@ -2636,6 +2798,95 @@
             "$ref": "#/components/responses/Error"
           }
         }
+      },
+      "post": {
+        "summary": "Crear proyecto desde una cotización",
+        "operationId": "post__proyecto",
+        "tags": [
+          "Gestión"
+        ],
+        "description": "Admin o Cliente destinatario. Desde Aprobada asegura un único proyecto. Cliente puede crear desde Enviada con aceptar_cotizacion=true: aceptación y creación atómicas. Repetición devuelve el proyecto existente; nunca reactiva uno cancelado. Admin no puede saltarse la aceptación.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProyectoInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Proyecto"
+                    },
+                    "repetido": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Proyecto"
+                    },
+                    "repetido": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/proyecto/filter/{offset}/{limit}": {
@@ -2827,7 +3078,7 @@
         "tags": [
           "Gestión"
         ],
-        "description": "Solo Admin; modifica nombre. El estado se cambia exclusivamente en /proyecto/{id}/estado.",
+        "description": "Solo Admin. Actualiza nombre antes de cancelación/facturación y conserva el cambio en el historial. La cotización de origen es inmutable.",
         "parameters": [
           {
             "name": "id",
@@ -2888,6 +3139,92 @@
             "$ref": "#/components/responses/Error"
           },
           "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Cancelar proyecto conservando trazabilidad",
+        "operationId": "delete__proyecto__id",
+        "tags": [
+          "Gestión"
+        ],
+        "description": "Solo Admin. Estados Aprobada o En campo, sin pagos pendientes ni recibidos (deben estar resueltos/anulados). Motivo obligatorio. No cancela después de informe o facturación ni borra visitas, fotos o historiales. Estado Cancelado; no puede reactivarse.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "motivo"
+                ],
+                "properties": {
+                  "motivo": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Proyecto"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
             "$ref": "#/components/responses/Error"
           }
         }
@@ -3379,11 +3716,25 @@
       "get": {
         "summary": "Listar visita",
         "operationId": "get__visita",
-        "description": "Admin: todos. Tecnico: asignados. Cliente: propios. Fuera de alcance: 404. Página inicial de 20 registros.",
+        "description": "Admin: todos. Tecnico: asignados. Cliente: propios. Fuera de alcance: 404. Página inicial de 20 registros. Excluye anuladas por defecto. La inclusión de archivo conserva el filtro de pertenencia al proyecto.",
         "tags": [
           "Gestión"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "incluir_anuladas",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ],
+              "default": 0
+            },
+            "description": "Incluir registros anulados del alcance autorizado."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Operación completada.",
@@ -3442,7 +3793,7 @@
       "post": {
         "summary": "Sincronizar visita offline",
         "operationId": "post__visita",
-        "description": "Solo Tecnico asignado. UUID estable; mismo contenido normalizado devuelve 200; otro contenido/autor con el UUID devuelve 409. Se conservan la hora de captura y la de recepción. Visitas inmutables. Puede sincronizar después del cierre del proyecto si aún está asignado, para no perder capturas offline.",
+        "description": "Solo Tecnico asignado. UUID estable; mismo contenido normalizado devuelve 200; otro contenido/autor con el UUID devuelve 409. Se conservan la hora de captura y la de recepción. Visitas inmutables. Puede sincronizar después del cierre del proyecto si aún está asignado, para no perder capturas offline. Las capturas nuevas requieren proyecto En campo. La repetición de una captura ya corregida devuelve la revisión actual sin sobrescribirla; una anulada no se reactiva.",
         "tags": [
           "Gestión"
         ],
@@ -3512,7 +3863,7 @@
       "get": {
         "summary": "Filtrar y paginar visita",
         "operationId": "get__visita_filter__offset___limit_",
-        "description": "Admin: todos. Tecnico: asignados. Cliente: propios. Fuera de alcance: 404.",
+        "description": "Admin: todos. Tecnico: asignados. Cliente: propios. Fuera de alcance: 404. Excluye anuladas por defecto. La inclusión de archivo conserva el filtro de pertenencia al proyecto.",
         "tags": [
           "Gestión"
         ],
@@ -3567,6 +3918,19 @@
               "example": "2026-11-22T14:30:00Z"
             },
             "description": "Fin inclusivo."
+          },
+          {
+            "name": "incluir_anuladas",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ],
+              "default": 0
+            },
+            "description": "Incluir registros anulados del alcance autorizado."
           }
         ],
         "responses": {
@@ -3659,6 +4023,173 @@
                   "required": [
                     "data"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "put": {
+        "summary": "Corregir una visita con control de revisión",
+        "operationId": "put__visita__id",
+        "tags": [
+          "Campo"
+        ],
+        "description": "Admin o técnico autor, con acceso al proyecto. Solo visita vigente en proyecto En campo. revision debe coincidir; conflictos 409. UUID, autor y proyecto inmutables. Historial antes/después y motivo. Conserva la huella original de captura para reintentos offline.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitaUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Visita"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Anular una visita sin borrar sus evidencias",
+        "operationId": "delete__visita__id",
+        "tags": [
+          "Campo"
+        ],
+        "description": "Admin o técnico autor. Solo En campo. revision y motivo obligatorios. DELETE lógico; no borra fotografías ni historial. Excluida de reportes y listados ordinarios; disponible por detalle y listado de archivo. Repetir no duplica historial.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "revision",
+                  "motivo"
+                ],
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "motivo": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Visita"
+                    }
+                  }
                 }
               }
             }
@@ -4063,7 +4594,7 @@
       "post": {
         "summary": "Sincronizar una fotografía",
         "operationId": "post__visita__id__evidencia",
-        "description": "Solo Tecnico autor y asignado. Máximo cinco fotos, 5 MiB y 25 megapíxeles por foto, JPEG/PNG/WebP verificados. Misma UUID y mismos bytes → 200; diferentes bytes → 409. Fotos separadas permiten recuperar cargas interrumpidas.",
+        "description": "Solo Tecnico autor y asignado. Máximo cinco fotos, 5 MiB y 25 megapíxeles por foto, JPEG/PNG/WebP verificados. Misma UUID y mismos bytes → 200; diferentes bytes → 409. Fotos separadas permiten recuperar cargas interrumpidas. Las fotos nuevas requieren visita vigente y proyecto En campo. Un reintento de evidencia ya confirmada es idempotente.",
         "tags": [
           "Gestión"
         ],
@@ -4371,7 +4902,7 @@
       "get": {
         "summary": "Reporte: proyectos-estado",
         "operationId": "get__reporte_proyectos_estado",
-        "description": "Conteo por estado actual y alcance del rol.",
+        "description": "Conteo por estado actual y alcance del rol. Incluye el estado Cancelado.",
         "tags": [
           "Reportes"
         ],
@@ -4490,7 +5021,7 @@
       "get": {
         "summary": "Reporte: visitas",
         "operationId": "get__reporte_visitas",
-        "description": "Conteo por proyecto según fecha_captura; el listado detallado está en /visita/filter/{offset}/{limit}.",
+        "description": "Conteo por proyecto según fecha_captura; el listado detallado está en /visita/filter/{offset}/{limit}. No incluye visitas anuladas.",
         "tags": [
           "Reportes"
         ],
@@ -4631,7 +5162,7 @@
       "get": {
         "summary": "Reporte: mapa",
         "operationId": "get__reporte_mapa",
-        "description": "Puntos GPS sincronizados; alcance por proyecto. El cliente debe recorrer las páginas.",
+        "description": "Puntos GPS sincronizados; alcance por proyecto. El cliente debe recorrer las páginas. No incluye visitas anuladas.",
         "tags": [
           "Reportes"
         ],
@@ -5537,7 +6068,8 @@
             "type": "string",
             "enum": [
               "Recibida",
-              "Cotizada"
+              "Cotizada",
+              "Cancelada"
             ]
           },
           "fecha_registro": {
@@ -5550,6 +6082,12 @@
             "minimum": 1,
             "nullable": true,
             "description": "Cuenta cliente de la sesión al crear; null para invitados. Nunca se toma del JSON enviado."
+          },
+          "historial": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistorialOperacion"
+            }
           }
         },
         "required": [
@@ -5663,7 +6201,8 @@
               "Aprobada",
               "En campo",
               "Informe entregado",
-              "Facturada"
+              "Facturada",
+              "Cancelado"
             ]
           },
           "cliente_id": {
@@ -5902,6 +6441,19 @@
             "items": {
               "$ref": "#/components/schemas/Evidencia"
             }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "anulada": {
+            "type": "boolean"
+          },
+          "historial": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistorialOperacion"
+            }
           }
         },
         "required": [
@@ -6125,13 +6677,163 @@
             "type": "integer",
             "minimum": 1
           },
+          "nombre_completo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "telefono": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 30,
+            "nullable": true
+          },
           "descripcion": {
             "type": "string",
             "minLength": 1,
             "maxLength": 10000
+          },
+          "cliente_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
           }
         },
-        "description": "Nombre, correo, teléfono y cliente_id se obtienen del perfil de la sesión."
+        "description": "Cliente: basta servicio_id y descripcion; identidad de sesión. Admin sin cliente_id debe enviar nombre y email; con cliente_id se toma su perfil activo."
+      },
+      "HistorialOperacion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "usuario_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "accion": {
+            "type": "string"
+          },
+          "datos_anteriores": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "datos_nuevos": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "motivo": {
+            "type": "string",
+            "nullable": true
+          },
+          "fecha_registro": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SolicitudUpdate": {
+        "type": "object",
+        "properties": {
+          "servicio_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "nombre_completo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "telefono": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 30,
+            "nullable": true
+          },
+          "descripcion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "cliente_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true,
+            "description": "Admin puede vincular una solicitud de invitado a un cliente activo antes de cotizar. Una solicitud vinculada no se transfiere a otra cuenta."
+          },
+          "motivo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "ProyectoInput": {
+        "type": "object",
+        "required": [
+          "cotizacion_id"
+        ],
+        "properties": {
+          "cotizacion_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "nombre": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "aceptar_cotizacion": {
+            "type": "boolean",
+            "description": "Cliente destinatario debe enviar true para crear desde una cotización Enviada; acepta la oferta y crea el proyecto atómicamente. Admin no puede aceptar por el cliente."
+          }
+        }
+      },
+      "VisitaUpdate": {
+        "type": "object",
+        "required": [
+          "revision",
+          "motivo"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "motivo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "fecha_captura": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "observaciones": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "latitud": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitud": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        }
       }
     },
     "responses": {

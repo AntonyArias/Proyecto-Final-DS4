@@ -1,0 +1,9 @@
+.registration-card { height: auto; max-height: none; contain: layout; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); }
+.registration-card .login-form-panel { padding: 32px; }
+.registration-form { margin-top: 0; }
+.registration-form small { font-weight: 400; }
+.registration-form p { margin: 0; }
+@media (max-width: 720px) {
+  .registration-card, .registration-form { grid-template-columns: 1fr; }
+  .registration-card .span-two { grid-column: auto; }
+}

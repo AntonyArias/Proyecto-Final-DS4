@@ -59,7 +59,7 @@ export class DashboardComponent {
   shortcuts(): DashboardShortcut[] {
     if (this.role() === 1) return [{ label: 'Clientes', detail: 'Contactos y fincas', path: '/admin/clientes', icon: 'client' }, { label: 'Cotizaciones', detail: 'Ofertas por aprobar', path: '/admin/cotizaciones', icon: 'quote' }, { label: 'Reportes', detail: 'Indicadores y mapa', path: '/reportes', icon: 'report' }];
     if (this.role() === 2) return [{ label: 'Proyectos asignados', detail: 'Trabajo de campo', path: '/tecnico/proyectos', icon: 'project' }, { label: 'Registrar visita', detail: 'GPS, notas y fotos', path: '/tecnico/visitas', icon: 'visit' }, { label: 'Reportes', detail: 'Visitas y mapa', path: '/reportes', icon: 'report' }];
-    return [{ label: 'Mis proyectos', detail: 'Avance e historial', path: '/cliente/proyectos', icon: 'project' }, { label: 'Documentos', detail: 'Informes y evidencias', path: '/cliente/documentos', icon: 'document' }, { label: 'Mis pagos', detail: 'Hitos de pago', path: '/cliente/pagos', icon: 'payment' }];
+    return [{ label: 'Solicitar cotización', detail: 'Cuéntanos sobre tu proyecto', path: '/solicitar', icon: 'request' }, { label: 'Mis cotizaciones', detail: 'Revisa y responde propuestas', path: '/cliente/cotizaciones', icon: 'quote' }, { label: 'Mis solicitudes', detail: 'Consulta tus solicitudes', path: '/cliente/solicitudes', icon: 'request' }, { label: 'Mis proyectos', detail: 'Avance e historial', path: '/cliente/proyectos', icon: 'project' }, { label: 'Documentos', detail: 'Informes y evidencias', path: '/cliente/documentos', icon: 'document' }, { label: 'Mis pagos', detail: 'Hitos de pago', path: '/cliente/pagos', icon: 'payment' }];
   }
   load() {
     this.loading.set(true); const role = this.role();

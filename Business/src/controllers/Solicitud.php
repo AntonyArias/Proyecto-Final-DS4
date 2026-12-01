@@ -33,10 +33,12 @@ class Solicitud {
     public function create(Request $request, Response $response, array $args): Response {
         try {
             $data = $this->datos($request);
-            $errors = (new SolicitudValidator())->validate($data);
-            if ($errors !== []) return $this->json($response, ['errors' => $errors], 422);
+            if ($request->getHeaderLine('Authorization') === '') {
+                $errors = (new SolicitudValidator())->validate($data);
+                if ($errors !== []) return $this->json($response, ['errors' => $errors], 422);
+            }
             $dataService = $this->container->get(DataService::class);
-            $path = 'public/solicitud';
+            $path = $request->getUri()->getPath() === '/api/solicitud' ? 'solicitud' : 'public/solicitud';
             return $this->forward($response, $dataService->post($path, json_encode($data, JSON_THROW_ON_ERROR)));
         } catch (ConnectException | RequestException) {
             return $this->json($response, ['error' => 'El servicio de datos no está disponible.'], 502);

@@ -12,6 +12,16 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 
 class Auth {
     public function __construct(private ContainerInterface $container) {}
+    public function register(Request $request, Response $response): Response {
+        $request->getBody()->rewind();
+        $body = (string) $request->getBody();
+        try {
+            $data = json_decode($body, true, 64, JSON_THROW_ON_ERROR);
+            if (!is_array($data) || !str_starts_with(ltrim($body), '{')) throw new \JsonException();
+            return $this->forward($response, $this->container->get(DataService::class)->post('auth/register', json_encode($data, JSON_THROW_ON_ERROR)));
+        } catch (\JsonException) { return $this->json($response, ['error' => 'El cuerpo debe ser un objeto JSON válido.'], 400); }
+        catch (ConnectException | RequestException) { return $this->json($response, ['error' => 'El servicio de datos no está disponible.'], 502); }
+    }
     public function login(Request $request, Response $response): Response {
         $data = $request->getParsedBody() ?? [];
         if (!is_array($data) || !is_string($data['username'] ?? null) || trim($data['username']) === ''

@@ -11,6 +11,11 @@ use Illuminate\Database\Capsule\Manager as DB;
 
 class Auth {
     public function __construct(private ContainerInterface $container) {}
+    public function register(Request $request, Response $response): Response {
+        $data = $request->getParsedBody();
+        if (!is_array($data)) throw new \InvalidArgumentException('Datos de registro requeridos.', 422);
+        return $this->json($response, ['data' => (new \App\Services\RegistroClienteService())->registrar($data)], 201);
+    }
     public function credentials(Request $request, Response $response): Response {
         $data = $request->getParsedBody() ?? [];
         $username = v::texto($data, 'username', 50);

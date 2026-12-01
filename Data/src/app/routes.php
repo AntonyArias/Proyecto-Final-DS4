@@ -5,6 +5,7 @@ use Slim\Routing\RouteCollectorProxy;
 $app->group('/api', function(RouteCollectorProxy $api) {
     $api->get('/health', Sistema::class . ':health');
     $api->group('/auth', function(RouteCollectorProxy $endpoint) {
+        $endpoint->post('/register', Auth::class . ':register');
         $endpoint->post('/credentials', Auth::class . ':credentials');
         $endpoint->post('/session', Auth::class . ':session');
         $endpoint->post('/refresh', Auth::class . ':refresh');
@@ -37,6 +38,7 @@ $app->group('/api', function(RouteCollectorProxy $api) {
         $endpoint->delete('/{id}', Servicio::class . ':delete');
     });
     $api->group('/solicitud', function(RouteCollectorProxy $endpoint) {
+        $endpoint->post('', Solicitud::class . ':create');
         $endpoint->get('[/{id}]', Solicitud::class . ':read');
         $endpoint->get('/filter/{offset}/{limit}', Solicitud::class . ':filter');
     });

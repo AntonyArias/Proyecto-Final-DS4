@@ -23,9 +23,11 @@ $app->add(function(Request $request, RequestHandler $handler) use ($container) {
     if (strlen($_ENV['INTERNAL_KEY'] ?? '') < 32 || !hash_equals($_ENV['INTERNAL_KEY'], $key)) throw new RuntimeException('Servicio interno no autorizado.', 403);
     $container->get('eloquent');
     $path = $request->getUri()->getPath();
-    $public = ($request->getMethod() === 'POST' && in_array($path, ['/api/auth/credentials', '/api/auth/session', '/api/auth/refresh', '/api/public/solicitud'], true))
+    $public = ($request->getMethod() === 'POST' && in_array($path, ['/api/auth/register', '/api/auth/credentials', '/api/auth/session', '/api/auth/refresh', '/api/public/solicitud'], true))
         || ($request->getMethod() === 'GET' && in_array($path, ['/api/public/servicio', '/api/health'], true));
-    if (!$public) $request = $request->withAttribute('usuario', AutorizacionService::autenticar($request));
+    // En el formulario público una sesión presente también debe verificarse antes de vincular datos.
+    $solicitudConSesion = $path === '/api/public/solicitud' && $request->getHeaderLine('Authorization') !== '';
+    if (!$public || $solicitudConSesion) $request = $request->withAttribute('usuario', AutorizacionService::autenticar($request));
     return $handler->handle($request);
 });
 $errorMiddleware = $app->addErrorMiddleware(false, true, true);

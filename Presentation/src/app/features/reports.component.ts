@@ -1,6 +1,6 @@
 import { AfterViewInit, Component, ElementRef, inject, OnDestroy, signal, ViewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormField, FormRoot, form, min, validate } from '@angular/forms/signals';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { apiError } from '../shared/errors';
@@ -12,14 +12,14 @@ declare global { interface Window { L?: any; } }
 
 @Component({
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [FormField, FormRoot, DatePipe],
   template: `
     <section class="page-wrap">
       <header class="page-heading"><div><p class="eyebrow">INDICADORES</p><h1>Reportes y mapa</h1><p class="muted">Resultados consultados directamente desde el backend y limitados a tu alcance de acceso.</p></div></header>
-      <article class="panel report-filters">
-        <div class="panel-heading"><div><h2>Filtros</h2><p class="muted">Usa IDs para servicio, cliente o proyecto. Las fechas aplican al periodo seleccionado.</p></div><button class="button button-primary" (click)="loadAll()">Aplicar filtros</button></div>
-        <div class="filter-grid"><label>Servicio ID<input type="number" min="1" [(ngModel)]="filters.servicio_id"/></label><label>Cliente ID<input type="number" min="1" [(ngModel)]="filters.cliente_id"/></label><label>Proyecto ID<input type="number" min="1" [(ngModel)]="filters.proyecto_id"/></label><label>Desde<input type="date" [(ngModel)]="filters.desde"/></label><label>Hasta<input type="date" [(ngModel)]="filters.hasta"/></label></div>
-      </article>
+      <article class="panel report-filters"><form [formRoot]="filterForm">
+        <div class="panel-heading"><div><h2>Filtros</h2><p class="muted">Usa IDs para servicio, cliente o proyecto. Las fechas aplican al periodo seleccionado.</p></div><button type="submit" class="button button-primary" [disabled]="filterForm().invalid()">Aplicar filtros</button></div>
+        <div class="filter-grid"><label>Servicio ID<input type="number" [formField]="filterForm.servicio_id"/></label><label>Cliente ID<input type="number" [formField]="filterForm.cliente_id"/></label><label>Proyecto ID<input type="number" [formField]="filterForm.proyecto_id"/></label><label>Desde<input type="date" [formField]="filterForm.desde"/></label><label>Hasta<input type="date" [formField]="filterForm.hasta"/></label></div>
+      <p class="muted">Las fechas filtran ingresos, visitas y mapa. Proyectos por estado muestra el estado actual.</p>@if(filterForm.hasta().invalid()){<p class="field-error" role="alert">{{filterForm.hasta().errors()[0]?.message}}</p>}</form></article>
       <section class="reports-grid">
         @for(report of visibleReports();track report.endpoint){
           <article class="panel report-card">
@@ -54,7 +54,11 @@ export class ReportsComponent implements AfterViewInit, OnDestroy {
     { title: 'Visitas por proyecto y periodo', endpoint: '/reporte/visitas', description: 'Visitas registradas en el periodo seleccionado.' },
     { title: 'Mapa de sitios visitados', endpoint: '/reporte/mapa', description: 'Ubicaciones reales de las visitas sincronizadas.' }
   ];
-  filters: any = { servicio_id: '', cliente_id: '', proyecto_id: '', desde: '', hasta: '' };
+  readonly filters = signal({ servicio_id: null as number | null, cliente_id: null as number | null, proyecto_id: null as number | null, desde: '', hasta: '' });
+  readonly filterForm = form(this.filters, schema => {
+    min(schema.servicio_id, 1); min(schema.cliente_id, 1); min(schema.proyecto_id, 1);
+    validate(schema.hasta, ({value, valueOf}) => value() && valueOf(schema.desde) && value() < valueOf(schema.desde) ? {kind: 'range', message: 'Hasta debe ser posterior o igual a Desde.'} : null);
+  }, {submission: {action: async () => {this.loadAll();}}});
   data = signal<Record<string, any[]>>({});
   loading = signal<Record<string, boolean>>({});
   selectedMap = signal<any | null>(null);
@@ -71,11 +75,12 @@ export class ReportsComponent implements AfterViewInit, OnDestroy {
   visibleReports() { return this.auth.user()?.rol_id === 2 ? this.reports.filter(report => report.endpoint !== '/reporte/ingresos') : this.reports; }
 
   loadAll() {
+    if (this.filterForm().invalid()) return;
     for (const report of this.visibleReports()) {
       this.loading.update(value => ({ ...value, [report.endpoint]: true }));
-      const params: any = { cliente_id: this.filters.cliente_id || undefined, servicio_id: this.filters.servicio_id || undefined, proyecto_id: this.filters.proyecto_id || undefined, offset: 0, limit: 100 };
-      if (this.filters.desde) params.desde = new Date(`${this.filters.desde}T00:00:00`).toISOString();
-      if (this.filters.hasta) params.hasta = new Date(`${this.filters.hasta}T23:59:59`).toISOString();
+      const params: any = { cliente_id: this.filters().cliente_id || undefined, servicio_id: this.filters().servicio_id || undefined, proyecto_id: this.filters().proyecto_id || undefined, offset: 0, limit: 100 };
+      if (this.filters().desde) params.desde = new Date(`${this.filters().desde}T00:00:00`).toISOString();
+      if (this.filters().hasta) params.hasta = new Date(`${this.filters().hasta}T23:59:59`).toISOString();
       this.api.get<any>(report.endpoint, params).pipe(
         expand(page => { const pagination = page?.pagination; if (!pagination || pagination.offset + pagination.limit >= pagination.total) return EMPTY; return this.api.get<any>(report.endpoint, { ...params, offset: pagination.offset + pagination.limit }); }),
         reduce((all, page) => all.concat(Array.isArray(page) ? page : page?.data || page?.items || []), [] as any[])

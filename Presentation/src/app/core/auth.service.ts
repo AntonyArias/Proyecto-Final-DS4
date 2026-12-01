@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { catchError, finalize, map, Observable, of, shareReplay, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { RoleId, SessionTokens, SessionUser } from './models';
+import { ClientRegistration, RoleId, SessionTokens, SessionUser } from './models';
 
 const ACCESS = 'forestal.access';
 const REFRESH = 'forestal.refresh';
@@ -18,6 +18,7 @@ export class AuthService {
   get token(): string | null { return localStorage.getItem(ACCESS); }
   get refreshToken(): string | null { return localStorage.getItem(REFRESH); }
   login(username: string, password: string) { return this.http.post<SessionTokens>(`${this.base}/auth/login`, { username, password }).pipe(tap(tokens => this.save(tokens))); }
+  register(data: ClientRegistration) { return this.http.post(`${this.base}/auth/register`, data); }
   refresh(): Observable<boolean> {
     if (this.refreshInFlight) return this.refreshInFlight;
     const tkRef = this.refreshToken;

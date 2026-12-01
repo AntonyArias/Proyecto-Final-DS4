@@ -1,12 +1,13 @@
-import { Component, HostListener, effect, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, HostListener, effect, inject, signal, untracked } from '@angular/core';
+import { FormField, FormRoot, form, required, validate } from '@angular/forms/signals';
+import { A11yModule } from '@angular/cdk/a11y';
 import { AppIconComponent, AppIconName } from './icon.component';
 import { FeedbackDialog, FeedbackKind, FeedbackService } from './feedback.service';
 
 @Component({
   selector: 'app-feedback-modal',
   standalone: true,
-  imports: [FormsModule, AppIconComponent],
+  imports: [FormField, FormRoot, A11yModule, AppIconComponent],
   template: `
     @if (feedback.active(); as dialog) {
       <div class="feedback-backdrop" (click)="dismiss()">
@@ -16,7 +17,7 @@ import { FeedbackDialog, FeedbackKind, FeedbackService } from './feedback.servic
           aria-modal="true"
           aria-labelledby="feedback-title"
           aria-describedby="feedback-message"
-          tabindex="-1"
+          tabindex="-1" cdkTrapFocus [cdkTrapFocusAutoCapture]="true"
           (click)="$event.stopPropagation()">
           <div class="feedback-heading">
             <span class="feedback-icon" [class]="'feedback-icon feedback-' + dialog.kind">
@@ -28,23 +29,20 @@ import { FeedbackDialog, FeedbackKind, FeedbackService } from './feedback.servic
               <p id="feedback-message">{{dialog.message}}</p>
             </div>
           </div>
-          <form (ngSubmit)="accept(dialog)">
+          <form [formRoot]="promptForm">
             @if (dialog.kind === 'prompt') {
               <input
                 class="feedback-input"
                 [type]="dialog.inputType || 'text'"
                 [attr.inputmode]="dialog.inputMode || null"
                 [placeholder]="dialog.placeholder || ''"
-                [(ngModel)]="promptValue"
-                [ngModelOptions]="{standalone: true}"
-                required
-                autofocus />
+                [formField]="promptForm.value" aria-labelledby="feedback-title" aria-describedby="feedback-message" cdkFocusInitial />
             }
             <div class="feedback-actions">
               @if (dialog.kind === 'confirm' || dialog.kind === 'prompt') {
                 <button class="button button-outline" type="button" (click)="dismiss()">Cancelar</button>
               }
-              <button class="button button-primary" type="submit" [attr.autofocus]="dialog.kind === 'prompt' ? null : true">
+              <button class="button button-primary" type="submit" [disabled]="promptForm().invalid()">
                 {{actionLabel(dialog)}}
               </button>
             </div>
@@ -61,11 +59,15 @@ import { FeedbackDialog, FeedbackKind, FeedbackService } from './feedback.servic
 })
 export class FeedbackModalComponent {
   readonly feedback = inject(FeedbackService);
-  promptValue = '';
+  readonly promptModel = signal({value: ''});
+  readonly promptForm = form(this.promptModel, schema => {
+    required(schema.value, {when: () => this.feedback.active()?.kind === 'prompt'});
+    validate(schema.value, ({value}) => this.feedback.active()?.kind === 'prompt' && !String(value() ?? '').trim() ? {kind: 'blank', message: 'Ingrese un valor.'} : null);
+  }, {submission: {action: async () => { const dialog = this.feedback.active(); if (dialog) this.accept(dialog); }}});
 
   constructor() {
     effect(() => {
-      if (this.feedback.active()?.kind === 'prompt') this.promptValue = '';
+      if (this.feedback.active()) untracked(() => this.promptForm().reset({value: ''}));
     });
   }
 
@@ -75,7 +77,7 @@ export class FeedbackModalComponent {
   }
 
   dismiss() { this.feedback.dismiss(); }
-  accept(dialog: FeedbackDialog) { this.feedback.accept(dialog.kind === 'prompt' ? this.promptValue.trim() : undefined); }
+  accept(dialog: FeedbackDialog) { this.feedback.accept(dialog.kind === 'prompt' ? String(this.promptModel().value ?? '').trim() : undefined); }
 
   iconFor(kind: FeedbackKind): AppIconName {
     if (kind === 'success') return 'success';

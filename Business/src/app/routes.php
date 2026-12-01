@@ -7,6 +7,7 @@ $app->group('/api', function(RouteCollectorProxy $api) {
     $api->get('/docs', Sistema::class . ':docs');
     $api->get('/openapi.json', Sistema::class . ':openapi');
     $api->group('/auth', function(RouteCollectorProxy $endpoint) {
+        $endpoint->post('/register', Auth::class . ':register');
         $endpoint->post('/login', Auth::class . ':login');
         $endpoint->post('/refresh', Auth::class . ':refresh');
         $endpoint->get('/me', Auth::class . ':read');
@@ -38,6 +39,7 @@ $app->group('/api', function(RouteCollectorProxy $api) {
         $endpoint->delete('/{id}', Servicio::class . ':delete');
     });
     $api->group('/solicitud', function(RouteCollectorProxy $endpoint) {
+        $endpoint->post('', Solicitud::class . ':create');
         $endpoint->get('[/{id}]', Solicitud::class . ':read');
         $endpoint->get('/filter/{offset}/{limit}', Solicitud::class . ':filter');
     });

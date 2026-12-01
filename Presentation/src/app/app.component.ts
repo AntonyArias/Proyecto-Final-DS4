@@ -20,7 +20,10 @@ export class AppComponent {
     { label: 'Clientes', icon: 'client', path: '/admin/clientes', roles: [1] },
     { label: 'Servicios', icon: 'services', path: '/admin/servicios', roles: [1] },
     { label: 'Solicitudes', icon: 'request', path: '/admin/solicitudes', roles: [1] },
-    { label: 'Cotizaciones', icon: 'quote', path: '/admin/cotizaciones', roles: [1, 3] },
+    { label: 'Cotizaciones', icon: 'quote', path: '/admin/cotizaciones', roles: [1] },
+    { label: 'Mis cotizaciones', icon: 'quote', path: '/cliente/cotizaciones', roles: [3] },
+    { label: 'Solicitar cotización', icon: 'request', path: '/solicitar', roles: [3] },
+    { label: 'Mis solicitudes', icon: 'request', path: '/cliente/solicitudes', roles: [3] },
     { label: 'Proyectos', icon: 'project', path: '/admin/proyectos', roles: [1] },
     { label: 'Bitácoras', icon: 'logs', path: '/admin/bitacoras', roles: [1] },
     { label: 'Mis proyectos', icon: 'project', path: '/cliente/proyectos', roles: [3] },
@@ -41,5 +44,5 @@ export class AppComponent {
   initials() { return (this.auth.user()?.nombre_completo || this.auth.user()?.username || 'GF').split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase(); }
   logout() { this.auth.logout().subscribe(); }
   get isPublic() { return this.currentPath() === '/solicitar'; }
-  showShell() { return this.auth.loggedIn() && !this.isPublic; }
+  showShell() { return this.auth.loggedIn() && !this.isPublic && this.currentPath() !== '/registro'; }
 }

@@ -3,7 +3,7 @@
   "info": {
     "title": "Gestión ambiental y forestal — Backend",
     "version": "1.0.0",
-    "description": "Arquitectura de CitasMedicas: Business → DataService/Guzzle → Data → Eloquent/MySQL. Cliente web/Android debe consumir solo Business. Roles: Admin=1, Tecnico=2, Cliente=3. Fechas ISO 8601 en UTC; montos CRC como texto decimal. Una sesión activa por usuario; nuevo login y refresh rotan la sesión. El frontend/Android y su cola offline corresponden al otro rol. Las fracciones de segundo de JavaScript se aceptan y normalizan a segundos UTC."
+    "description": "Arquitectura: Business → DataService/Guzzle → Data → Eloquent/MySQL. El cliente web/Android consume Business. Roles: Admin=1, Tecnico=2, Cliente=3. Registro público transaccional de cuenta y perfil Cliente. El administrador prepara/envía cotizaciones; solo el cliente destinatario acepta/rechaza las enviadas. Fechas ISO 8601 UTC; montos CRC como texto decimal. Login y refresh rotan la sesión."
   },
   "servers": [
     {
@@ -437,7 +437,7 @@
       "post": {
         "summary": "Solicitar cotización",
         "operationId": "post__public_solicitud",
-        "description": "",
+        "description": "Los invitados envían contacto y descripción sin asociación de cuenta. Si se presenta un JWT válido de Cliente, se verifica y usa su perfil para vincular la solicitud. cliente_id enviado se ignora.",
         "tags": [
           "Público"
         ],
@@ -1843,7 +1843,7 @@
       "get": {
         "summary": "Listar solicitud",
         "operationId": "get__solicitud",
-        "description": "Solo Admin. Página inicial de 20 registros.",
+        "description": "Admin consulta todas; Cliente solo solicitudes asociadas a su cuenta. No se reclaman solicitudes de invitados por coincidencia de email. Paginación limitada a 100 registros.",
         "tags": [
           "Gestión"
         ],
@@ -1902,13 +1902,69 @@
             "$ref": "#/components/responses/Error"
           }
         }
+      },
+      "post": {
+        "summary": "Solicitar cotización desde mi cuenta",
+        "operationId": "post__solicitud",
+        "tags": [
+          "Gestión"
+        ],
+        "description": "Solo Cliente con perfil activo. El servidor vincula la solicitud al dueño del JWT e ignora identidades enviadas por el formulario.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitudClienteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Solicitud"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/solicitud/filter/{offset}/{limit}": {
       "get": {
         "summary": "Filtrar y paginar solicitud",
         "operationId": "get__solicitud_filter__offset___limit_",
-        "description": "Solo Admin.",
+        "description": "Admin consulta todas; Cliente solo solicitudes asociadas a su cuenta. No se reclaman solicitudes de invitados por coincidencia de email. Paginación limitada a 100 registros.",
         "tags": [
           "Gestión"
         ],
@@ -2004,7 +2060,7 @@
       "get": {
         "summary": "Consultar solicitud",
         "operationId": "get__solicitud__id_",
-        "description": "Solo Admin.",
+        "description": "Admin consulta todas; Cliente solo solicitudes asociadas a su cuenta. No se reclaman solicitudes de invitados por coincidencia de email. Paginación limitada a 100 registros.",
         "tags": [
           "Gestión"
         ],
@@ -2072,7 +2128,7 @@
       "get": {
         "summary": "Listar cotizacion",
         "operationId": "get__cotizacion",
-        "description": "Admin o Cliente propietario; Tecnico recibe 403. Página inicial de 20 registros.",
+        "description": "Admin o Cliente propietario; Tecnico recibe 403. Página inicial de 20 registros. Los clientes solo ven sus cotizaciones enviadas, aprobadas o rechazadas; nunca borradores.",
         "tags": [
           "Gestión"
         ],
@@ -2203,7 +2259,7 @@
       "get": {
         "summary": "Filtrar y paginar cotizacion",
         "operationId": "get__cotizacion_filter__offset___limit_",
-        "description": "Admin o Cliente propietario; Tecnico recibe 403.",
+        "description": "Admin o Cliente propietario; Tecnico recibe 403. Los clientes solo ven sus cotizaciones enviadas, aprobadas o rechazadas; nunca borradores.",
         "tags": [
           "Gestión"
         ],
@@ -2319,7 +2375,7 @@
       "get": {
         "summary": "Consultar cotizacion",
         "operationId": "get__cotizacion__id_",
-        "description": "Admin o Cliente propietario; Tecnico recibe 403.",
+        "description": "Admin o Cliente propietario; Tecnico recibe 403. Los clientes solo ven sus cotizaciones enviadas, aprobadas o rechazadas; nunca borradores.",
         "tags": [
           "Gestión"
         ],
@@ -3639,9 +3695,9 @@
     },
     "/cotizacion/{id}/estado": {
       "post": {
-        "summary": "Enviar, aprobar o rechazar cotización",
+        "summary": "Enviar una cotización o responder como cliente",
         "operationId": "post__cotizacion__id__estado",
-        "description": "Solo Admin. Cotizacion → Enviada/Rechazada; Enviada → Aprobada/Rechazada. Aprobar crea un único proyecto en transacción; repetir devuelve el mismo proyecto con repetido=true.",
+        "description": "Admin: borrador Cotizacion → Enviada; enviar requiere cuenta de cliente activa vinculada. Cliente destinatario: Enviada → Aprobada/Rechazada. Admin no puede aceptar en nombre del cliente. La aprobación crea un único proyecto y registra al cliente como actor/aprobado_por. Repetir aprobación o rechazo ya confirmado es idempotente. Otro cliente obtiene 404 y un técnico obtiene 403.",
         "tags": [
           "Gestión"
         ],
@@ -4711,6 +4767,71 @@
           }
         }
       }
+    },
+    "/auth/register": {
+      "post": {
+        "summary": "Crear cuenta propia de cliente",
+        "operationId": "post__auth_register",
+        "tags": [
+          "Autenticación"
+        ],
+        "security": [],
+        "description": "Crea usuario y perfil de cliente en una transacción. Nunca crea administradores/técnicos. Devuelve datos sin secretos; iniciar sesión con POST /auth/login después. Duplicados: 409.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistroClienteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Operación completada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "user",
+                        "cliente"
+                      ],
+                      "properties": {
+                        "user": {
+                          "$ref": "#/components/schemas/Usuario"
+                        },
+                        "cliente": {
+                          "$ref": "#/components/schemas/Cliente"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5423,6 +5544,12 @@
             "type": "string",
             "format": "date-time",
             "example": "2026-11-22T14:30:00Z"
+          },
+          "cliente_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true,
+            "description": "Cuenta cliente de la sesión al crear; null para invitados. Nunca se toma del JSON enviado."
           }
         },
         "required": [
@@ -5937,6 +6064,74 @@
         "required": [
           "message"
         ]
+      },
+      "RegistroClienteInput": {
+        "type": "object",
+        "required": [
+          "username",
+          "password",
+          "nombre_completo",
+          "email",
+          "cedula"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 16,
+            "pattern": "^[a-z0-9]{8,16}$"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 64,
+            "description": "Mayúscula, minúscula, dígito y carácter @$!%*?&."
+          },
+          "nombre_completo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 150
+          },
+          "cedula": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "telefono": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "direccion": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "description": "El servidor fija rol_id=3 y activo=true. No se vincula un cliente existente por correo o cédula: requiere gestión del administrador."
+      },
+      "SolicitudClienteInput": {
+        "type": "object",
+        "required": [
+          "servicio_id",
+          "descripcion"
+        ],
+        "properties": {
+          "servicio_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "descripcion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          }
+        },
+        "description": "Nombre, correo, teléfono y cliente_id se obtienen del perfil de la sesión."
       }
     },
     "responses": {

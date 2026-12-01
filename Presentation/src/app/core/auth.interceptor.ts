@@ -6,7 +6,7 @@ import { AuthService } from './auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService); const api = environment.apiUrl.replace(/\/$/, '');
-  const isApi = request.url.startsWith(api); const isAuth = /\/auth\/(login|refresh)$/.test(request.url);
+  const isApi = request.url === api || request.url.startsWith(`${api}/`); const isAuth = /\/auth\/(login|register|refresh)$/.test(request.url);
   const outgoing = isApi && auth.token && !isAuth ? request.clone({ setHeaders: { Authorization: `Bearer ${auth.token}` } }) : request;
   return next(outgoing).pipe(catchError((error: HttpErrorResponse) => {
     if (error.status !== 401 || !isApi || isAuth || !auth.refreshToken) return throwError(() => error);

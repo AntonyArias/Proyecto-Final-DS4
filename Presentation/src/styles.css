@@ -824,6 +824,11 @@ td {
     to { opacity: 1; transform: translateY(0) scale(1) }
 }
 
+.auth-tabs { display: flex; gap: 20px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+.auth-tabs a { padding: 10px 0; font-weight: 700; color: var(--muted); }
+.auth-tabs a[aria-current="page"] { color: var(--green); border-bottom: 3px solid currentColor; }
+:where(a, button, input, select, textarea):focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+
 .form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

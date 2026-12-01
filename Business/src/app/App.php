@@ -24,7 +24,7 @@ require_once __DIR__ . '/routes.php';
 require_once __DIR__ . '/config.php';
 $app->add(new JwtAuthentication(new Options(isSecure: false),
     new FirebaseDecoder(new Secret($_ENV['KEY'], 'HS256')),
-    [new RequestPathRule(['/'], ['/api/auth/login', '/api/auth/refresh', '/api/public', '/api/health', '/api/docs', '/api/openapi.json'])]));
+    [new RequestPathRule(['/'], ['/api/auth/login', '/api/auth/register', '/api/auth/refresh', '/api/public', '/api/health', '/api/docs', '/api/openapi.json'])]));
 $errorMiddleware = $app->addErrorMiddleware(false, true, true);
 $errorMiddleware->setDefaultErrorHandler(function($request, Throwable $exception) use ($app) {
     $status = $exception instanceof AuthorizationException ? 401 : (int) $exception->getCode();

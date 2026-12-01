@@ -1,0 +1,28 @@
+<div class="login-screen">
+  <div class="login-backdrop" aria-hidden="true"><img class="login-backdrop-image" src="/images/login-forest-bg.jpg" alt="" /></div>
+  <section class="login-card registration-card" aria-labelledby="register-heading">
+    <aside class="login-art"><img class="login-card-image" src="/images/login-leaves.jpg" alt="" /><div class="login-art-shade"></div><a class="brand login-brand" routerLink="/solicitar">Gestión Forestal</a></aside>
+    <section class="login-form-panel">
+      <nav class="auth-tabs" aria-label="Acceso a la cuenta"><a routerLink="/login">Iniciar sesión</a><a routerLink="/registro" aria-current="page">Crear cuenta</a></nav>
+      <div class="login-heading"><p class="eyebrow">PORTAL DEL CLIENTE</p><h1 id="register-heading">Crea tu cuenta</h1><p class="muted">Solicita cotizaciones, acepta propuestas y consulta tus proyectos.</p></div>
+      <form class="form-grid registration-form" [formRoot]="registrationForm">
+        <label>Nombre completo<input [formField]="registrationForm.nombre_completo" autocomplete="name" /></label>
+        <label>Cédula<input [formField]="registrationForm.cedula" autocomplete="off" /></label>
+        <label>Correo electrónico<input type="email" [formField]="registrationForm.email" autocomplete="email" /></label>
+        <label>Teléfono (opcional)<input type="tel" [formField]="registrationForm.telefono" autocomplete="tel" /></label>
+        <label class="span-two">Dirección (opcional)<textarea [formField]="registrationForm.direccion" autocomplete="street-address" rows="2"></textarea></label>
+        <label class="span-two">Usuario<input [formField]="registrationForm.username" autocomplete="username" aria-describedby="username-help" /><small id="username-help">De 8 a 16 letras minúsculas o números, sin espacios.</small></label>
+        <label>Contraseña<input type="password" [formField]="registrationForm.password" autocomplete="new-password" aria-describedby="password-help" /></label>
+        <label>Confirmar contraseña<input type="password" [formField]="registrationForm.confirmacion" autocomplete="new-password" /></label>
+        <p class="muted span-two" id="password-help">De 8 a 64 caracteres: mayúscula, minúscula, número y un símbolo @$!%*?&amp;.</p>
+        <div class="span-two" aria-live="polite">
+          @for (field of [registrationForm.nombre_completo, registrationForm.cedula, registrationForm.username, registrationForm.password, registrationForm.confirmacion, registrationForm.email, registrationForm.telefono, registrationForm.direccion]; track $index) {
+            @if (field().touched() && field().invalid()) { <p class="field-error">{{field().errors()[0]?.message || 'Revise los campos obligatorios.'}}</p> }
+          }
+        </div>
+        <button class="button button-primary span-two" type="submit" [disabled]="registrationForm().invalid() || registrationForm().submitting()">{{registrationForm().submitting() ? 'Creando cuenta…' : 'Crear mi cuenta'}}</button>
+      </form>
+      <div class="login-footer"><a class="text-link" routerLink="/solicitar">Consultar servicios sin registrarme</a></div>
+    </section>
+  </section>
+</div>

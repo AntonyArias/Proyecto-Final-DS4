@@ -38,6 +38,7 @@ CREATE TABLE servicios (
 );
 CREATE TABLE solicitudes (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    cliente_id INT,
     servicio_id INT NOT NULL,
     nombre_completo VARCHAR(150) NOT NULL,
     email VARCHAR(150) NOT NULL,
@@ -45,6 +46,7 @@ CREATE TABLE solicitudes (
     descripcion TEXT NOT NULL,
     estado ENUM('Recibida', 'Cotizada') NOT NULL DEFAULT 'Recibida',
     fecha_registro DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_solicitudes_cliente FOREIGN KEY (cliente_id) REFERENCES clientes(id),
     FOREIGN KEY (servicio_id) REFERENCES servicios(id)
 );
 CREATE TABLE cotizaciones (

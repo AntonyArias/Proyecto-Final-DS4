@@ -58,7 +58,8 @@
 
 :root[data-theme='dark'] .sidebar .brand-logo,
 :root[data-theme='dark'] .mobile-header .brand-logo,
-:root[data-theme='dark'] .public-header .brand-logo {
+:root[data-theme='dark'] .public-header .brand-logo,
+:root[data-theme='dark'] .public-hero-logo {
   filter: brightness(0) invert(1);
 }
 
@@ -126,17 +127,19 @@
   color: #86dbaa;
 }
 
-:root[data-theme='dark'] .public-hero {
-  background: linear-gradient(110deg, #1b3023, #1d3326 55%, #263b2b);
-}
-
 :root[data-theme='dark'] .public-grid h2,
 :root[data-theme='dark'] .service-item h3 {
   color: #e7f0e9;
 }
 
-:root[data-theme='dark'] .public-hero::after {
-  opacity: .35;
+:root[data-theme='dark'] .public-hero > p:last-child {
+  color: rgba(242, 255, 245, .86);
+}
+
+:root[data-theme='dark'] .service-item:hover,
+:root[data-theme='dark'] .service-item.is-expanded {
+  border-color: #6dcc99;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .28);
 }
 
 :root[data-theme='dark'] .metric-icon {

@@ -1037,26 +1037,43 @@ td {
 
 .public-hero {
     padding: 65px clamp(20px, 8vw, 130px) 58px;
-    background: linear-gradient(110deg, #e7f1e8, #e7f0e7 55%, #d8e8d9);
+    background:
+        linear-gradient(90deg, rgba(8, 29, 18, .9), rgba(9, 41, 25, .76) 58%, rgba(10, 43, 26, .58)),
+        url('/images/login-leaves.jpg') center 46% / cover no-repeat;
+    color: #f2fff5;
     position: relative;
     overflow: hidden
 }
 
-.public-hero:after {
-    content: '🌿';
+.public-hero > .eyebrow {
+    color: #b7edc9
+}
+
+.public-hero-logo {
     position: absolute;
+    z-index: 0;
     right: 9%;
     top: 18%;
-    font-size: 130px;
-    opacity: .75
+    width: clamp(110px, 13vw, 190px);
+    height: clamp(110px, 13vw, 190px);
+    object-fit: contain;
+    filter: brightness(0) invert(1);
+    opacity: .3;
+    pointer-events: none
+}
+
+.public-hero > :not(.public-hero-logo) {
+    position: relative;
+    z-index: 1
 }
 
 .public-hero h1 {
-    font-size: clamp(38px, 5vw, 62px)
+    font-size: clamp(38px, 5vw, 62px);
+    color: #f2fff5
 }
 
 .public-hero>p:last-child {
-    color: #58675f;
+    color: rgba(242, 255, 245, .86);
     font-size: 17px;
     max-width: 620px
 }
@@ -1105,13 +1122,19 @@ td {
     background: transparent;
     color: inherit;
     text-align: left;
-    cursor: pointer
+    cursor: pointer;
+    transition: background-color .18s ease
 }
 
 .service-toggle:focus-visible {
     outline: 2px solid var(--green);
     outline-offset: -4px;
     border-radius: 10px
+}
+
+.service-item:hover .service-toggle,
+.service-toggle:focus-visible {
+    background: color-mix(in srgb, var(--green-pale) 68%, var(--panel))
 }
 
 .service-title {
@@ -1230,7 +1253,14 @@ td {
 }
 
 .request-panel {
+    overflow: hidden;
     padding: 23px
+}
+
+.request-panel .stack-form input:hover,
+.request-panel .stack-form select:hover,
+.request-panel .stack-form textarea:hover {
+    border-color: #75c597
 }
 
 .stack-form {
@@ -1527,6 +1557,13 @@ td {
     margin: 9px 0
 }
 
+.document-actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 8px;
+    margin-left: auto
+}
+
 .document-row .record-main small {
     font-size: 11px;
     color: var(--muted);
@@ -1536,8 +1573,36 @@ td {
     max-width: 450px
 }
 
-.document-row .button {
-    flex-shrink: 0
+.image-preview-dialog {
+    display: flex;
+    width: min(1000px, 100%);
+    max-height: 90dvh;
+    flex-direction: column;
+    gap: 14px;
+    overflow: auto
+}
+
+.image-preview-heading {
+    margin-bottom: 0
+}
+
+.image-preview-heading h2 {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: 16px
+}
+
+.image-preview-image {
+    display: block;
+    width: 100%;
+    max-height: calc(90dvh - 150px);
+    object-fit: contain;
+    border-radius: 9px;
+    background: #0e1511
+}
+
+.image-preview-backdrop {
+    z-index: 25
 }
 
 @media(max-width:760px) {
@@ -1704,10 +1769,13 @@ td {
         padding: 44px 22px
     }
 
-    .public-hero:after {
-        right: -5%;
-        font-size: 95px;
-        opacity: .3
+    .public-hero-logo {
+        right: 8px;
+        top: auto;
+        bottom: 8px;
+        width: 82px;
+        height: 82px;
+        opacity: .25
     }
 
     .public-hero h1 {
@@ -1718,6 +1786,15 @@ td {
         grid-template-columns: 1fr;
         margin: 22px auto;
         padding: 0 14px
+    }
+
+    .document-row {
+        flex-wrap: wrap
+    }
+
+    .document-actions {
+        width: 100%;
+        justify-content: flex-end
     }
 
     .visit-layout {

@@ -1,6 +1,7 @@
 <?php
 namespace App\controllers;
 use Slim\Routing\RouteCollectorProxy;
+$app->get('/healthz', Sistema::class . ':ready');
 
 $app->group('/api', function(RouteCollectorProxy $api) {
     $api->get('/health', Sistema::class . ':health');

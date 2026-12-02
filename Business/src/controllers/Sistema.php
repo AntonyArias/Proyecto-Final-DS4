@@ -8,6 +8,10 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 class Sistema {
     public function __construct(private ContainerInterface $container) {}
+    public function ready(Request $request, Response $response): Response {
+        $response->getBody()->write(json_encode(['status' => 'ok', 'service' => 'business']));
+        return $response->withHeader('Content-Type', 'application/json; charset=utf-8');
+    }
     public function health(Request $request, Response $response): Response {
         try {
             $upstream = $this->container->get(DataService::class)->get('health');

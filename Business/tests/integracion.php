@@ -4,7 +4,7 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 use GuzzleHttp\Client;
 
 // Usa únicamente cuentas/filas ficticias del entorno local. No borra datos existentes.
-$http = new Client(['base_uri' => 'http://localhost/api/', 'http_errors' => false, 'timeout' => 20]);
+$http = new Client(['base_uri' => getenv('TEST_API_URL') ?: 'http://localhost/api/', 'http_errors' => false, 'timeout' => 20]);
 $checks = 0;
 function comprobar(bool $valor, string $mensaje): void {
     global $checks;
@@ -224,7 +224,7 @@ comprobar($preflight['response']->getHeaderLine('Access-Control-Allow-Origin') =
 $corsError = api('GET', 'cliente', null, null, 401, ['headers' => ['Origin' => 'http://localhost:4200']]);
 comprobar($corsError['response']->getHeaderLine('Access-Control-Allow-Origin') === 'http://localhost:4200', 'Errores mantienen CORS.');
 $direct = new Client(['http_errors' => false]);
-comprobar($direct->get('http://webdatos/api/usuario')->getStatusCode() === 403, 'Data exige autenticación interna.');
+comprobar($direct->get(rtrim(getenv('TEST_DATA_URL') ?: 'http://webdatos/api', '/') . '/usuario')->getStatusCode() === 403, 'Data exige autenticación interna.');
 $spec = api('GET', 'openapi.json')['body'];
 comprobar($spec['openapi'] === '3.0.3', 'OpenAPI accesible.');
 api('GET', 'docs');

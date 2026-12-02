@@ -107,7 +107,7 @@ class VisitaService {
         return $data;
     }
     public static function almacenamiento(): string {
-        return dirname(__DIR__, 3) . '/storage';
+        return EvidenciaStorage::directory();
     }
     public function foto(array $actor, int $id, array $data, ?UploadedFileInterface $file): array {
         AutorizacionService::roles($actor, 2);
@@ -129,26 +129,20 @@ class VisitaService {
                 $evidencia = Evidencia::query()->where('visita_id', $id)->where('uuid', $uuid)->first();
                 if ($evidencia) {
                     if (!hash_equals($evidencia->sha256, $sha)) throw new \RuntimeException('El UUID de la evidencia tiene otros bytes.', 409);
-                    if (!is_file(self::almacenamiento() . '/' . $evidencia->ruta)) throw new \RuntimeException('Evidencia temporalmente no disponible.', 503);
+                    (new EvidenciaStorage())->verify($evidencia->getAttributes());
                     return ['data' => $this->detalle($actor, $id), 'repetido' => true];
                 }
                 if ($registro->anulada || $proyecto->estado !== 'En campo') throw new \RuntimeException('No se añaden fotografías a una visita anulada o fuera de la fase de campo.', 409);
                 if (Evidencia::query()->where('visita_id', $id)->count() >= 5) throw new \InvalidArgumentException('Máximo cinco fotos por visita.', 422);
                 $ruta = $visita['uuid'] . '/' . $uuid . '.' . $extensiones[$mime];
-                $path = self::almacenamiento() . '/' . $ruta;
-                if (!is_dir(dirname($path)) && !mkdir(dirname($path), 0770, true) && !is_dir(dirname($path))) throw new \RuntimeException('No se pudo crear almacenamiento.', 503);
-                $temporal = tempnam(dirname($path), 'foto-');
-                if ($temporal === false) throw new \RuntimeException('No se pudo preparar la foto.', 503);
-                try {
-                    if (file_put_contents($temporal, $bytes) !== strlen($bytes) || !rename($temporal, $path)) throw new \RuntimeException('No se pudo guardar la foto.', 503);
-                    $archivoCreado = $path;
-                    Evidencia::create(['visita_id' => $id, 'uuid' => $uuid, 'nombre' => $uuid . '.' . $extensiones[$mime],
-                        'mime' => $mime, 'bytes' => strlen($bytes), 'sha256' => $sha, 'ruta' => $ruta]);
-                } finally { if (is_file($temporal)) unlink($temporal); }
+                $stored = (new EvidenciaStorage())->put($ruta, $bytes, $mime);
+                $archivoCreado = $stored['created'] ? $stored['ruta'] : null;
+                Evidencia::create(['visita_id' => $id, 'uuid' => $uuid, 'nombre' => $uuid . '.' . $extensiones[$mime],
+                    'mime' => $mime, 'bytes' => strlen($bytes), 'sha256' => $sha, 'ruta' => $stored['ruta']]);
                 return ['data' => $this->detalle($actor, $id), 'repetido' => false];
             });
         } catch (\Throwable $exception) {
-            if ($archivoCreado && is_file($archivoCreado)) unlink($archivoCreado);
+            if ($archivoCreado) { try { (new EvidenciaStorage())->delete($archivoCreado); } catch (\Throwable) { error_log('Limpieza de fotografía pendiente.'); } }
             throw $exception;
         }
     }
@@ -157,8 +151,7 @@ class VisitaService {
         if (!$evidencia) throw new \RuntimeException('Evidencia no encontrada.', 404);
         $this->detalle($actor, $evidencia->visita_id);
         $data = $evidencia->toArray();
-        $data['path'] = self::almacenamiento() . '/' . $evidencia->ruta;
-        if (!is_file($data['path'])) throw new \RuntimeException('Evidencia temporalmente no disponible.', 503);
+        $data['stream'] = (new EvidenciaStorage())->open($evidencia->getAttributes());
         return $data;
     }
 }

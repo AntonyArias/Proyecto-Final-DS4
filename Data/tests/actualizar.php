@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__) . '/vendor/autoload.php';
-Dotenv\Dotenv::createImmutable('/var/www/html')->load();
+require dirname(__DIR__) . '/src/app/environment.php';
 $container = new DI\Container();
 require dirname(__DIR__) . '/src/app/config.php';
 require dirname(__DIR__) . '/src/app/eloquent.php';

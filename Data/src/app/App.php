@@ -7,8 +7,7 @@ use Psr\Http\Server\RequestHandlerInterface as RequestHandler;
 
 require __DIR__ . '/../../vendor/autoload.php';
 date_default_timezone_set('UTC');
-$dotenv = Dotenv\Dotenv::createImmutable('/var/www/html');
-$dotenv->load();
+require __DIR__ . '/environment.php';
 $container = new Container();
 AppFactory::setContainer($container);
 $app = AppFactory::create();
@@ -19,10 +18,14 @@ require_once __DIR__ . '/conexion.php';
 require_once __DIR__ . '/eloquent.php';
 require_once __DIR__ . '/routes.php';
 $app->add(function(Request $request, RequestHandler $handler) use ($container) {
+    $path = $request->getUri()->getPath();
+    if ($request->getMethod() === 'GET' && $path === '/healthz') {
+        $container->get('eloquent');
+        return $handler->handle($request);
+    }
     $key = $request->getHeaderLine('X-Internal-Key');
     if (strlen($_ENV['INTERNAL_KEY'] ?? '') < 32 || !hash_equals($_ENV['INTERNAL_KEY'], $key)) throw new RuntimeException('Servicio interno no autorizado.', 403);
     $container->get('eloquent');
-    $path = $request->getUri()->getPath();
     $public = ($request->getMethod() === 'POST' && in_array($path, ['/api/auth/register', '/api/auth/credentials', '/api/auth/session', '/api/auth/refresh', '/api/public/solicitud'], true))
         || ($request->getMethod() === 'GET' && in_array($path, ['/api/public/servicio', '/api/health'], true));
     // En el formulario público una sesión presente también debe verificarse antes de vincular datos.

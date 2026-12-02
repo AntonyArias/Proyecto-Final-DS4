@@ -17,7 +17,7 @@ class Evidencia {
     }
     public function read(Request $request, Response $response, array $args): Response {
         $file = (new VisitaService())->archivo($request->getAttribute('usuario'), v::id($args['id']));
-        return $response->withBody(new Stream(fopen($file['path'], 'rb')))->withHeader('Content-Type', $file['mime'])
+        return $response->withBody(new Stream($file['stream']))->withHeader('Content-Type', $file['mime'])
             ->withHeader('Content-Length', (string) $file['bytes'])->withHeader('Content-Disposition', 'inline; filename="' . $file['nombre'] . '"');
     }
 }

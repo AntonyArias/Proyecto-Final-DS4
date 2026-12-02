@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MINQUARTIA · Despliegue Render y Aiven</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;color:#17211d;max-width:1000px;margin:auto;padding:32px}h1,h2{color:#0c573d}pre{background:#f0f4f1;padding:16px;overflow:auto}code{font-family:Consolas,monospace}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd8ce;padding:10px;text-align:left;vertical-align:top}.note{border-left:4px solid #b17800;padding:12px;background:#fff7df}li{margin-bottom:10px}</style></head><body>
+<h1>Despliegue de MINQUARTIA</h1>
+<p>Arquitectura: Nginx/Angular → Business → Data → MySQL de Aiven. GPS y datos de negocio persistidos en Aiven; fotografías locales temporales. Rama: <code>despliegue-render</code>. Este procedimiento prepara y verifica el despliegue; no presupone que ya existan servicios de Render ni tablas o cuentas en Aiven.</p>
+<p class="note">La contraseña de Aiven debe ser la regenerada. Introdúcela directamente en la terminal privada o en Render. No la pegues en chats, comandos ni Git. <code>ca.pem</code> es el certificado CA público: conserva el original descargado del servicio correcto.</p>
+
+<h2>1. Preparar la base y el administrador</h2>
+<p>Desde PowerShell, con Docker Desktop activo, abre la raíz de <code>ProyectoFinal</code>:</p>
+<pre><code>docker build -f Data/Dockerfile -t minquartia-datos:despliegue .
+.\deploy\aiven.ps1 -Accion inspect</code></pre>
+<p>El programa pide la contraseña de MySQL sin mostrarla. Verifica TLS con la CA y el nombre del servidor, muestra la versión y cuenta las tablas de <code>gestion_ambiental</code>. Usa por defecto el host <code>minquartia-db-jaredmora2006613-370a.j.aivencloud.com</code>, puerto <code>27397</code> y usuario <code>avnadmin</code>. Si cambiaron, utiliza los parámetros <code>-HostMySql</code>, <code>-Puerto</code> y <code>-Usuario</code>. No modifica <code>defaultdb</code>.</p>
+<p>Solo si devuelve <strong>cero tablas</strong>, ejecuta:</p>
+<pre><code>.\deploy\aiven.ps1 -Accion import
+.\deploy\aiven.ps1 -Accion create-admin</code></pre>
+<p>La importación vuelve a comprobar que no haya tablas y exige escribir <code>IMPORTAR gestion_ambiental</code>. Carga exclusivamente <code>db_dumb/scriptsv.sql</code>: esquema, roles y catálogo. No crea usuarios demo ni modifica bases ya pobladas. Si una importación queda incompleta, revisa el error y el esquema antes de continuar; no borres tablas para repetirla.</p>
+<p><code>create-admin</code> pide usuario, nombre, correo y una contraseña nueva con confirmación oculta. Aplica las validaciones del proyecto y guarda únicamente su hash. Si ya existe un administrador, se detiene sin reemplazarlo. El usuario debe tener entre 8 y 16 letras minúsculas o números; la contraseña, entre 8 y 64 caracteres, con mayúscula, minúscula, número y símbolo admitido por el formulario. Después crea técnicos desde Usuarios; los clientes pueden registrarse en el portal.</p>
+<p>No ejecutes <code>Data/tests/seed.php</code> en producción. Su restricción a <code>APP_ENV=local</code> permanece activa.</p>
+
+<h2>2. Publicación sin Cloudinary</h2>
+<p>No necesitas crear una cuenta ni proporcionar credenciales de Cloudinary. El Blueprint utiliza <code>EVIDENCE_STORAGE=local</code>. Las coordenadas GPS y los registros permanecen en Aiven.</p>
+<p class="note">Las fotografías subidas a Render Free son temporales: se pierden al suspenderse, reiniciarse o redesplegarse Data. Sus metadatos pueden permanecer en Aiven sin el archivo. No utilices esta modalidad para conservar evidencia fotográfica. Cloudinary queda disponible como integración opcional para más adelante. Comprueba en el enunciado si se exige GPS o cámara como alternativas, o si también exige fotografías persistentes.</p>
+
+<h2>3. Publicar la rama</h2>
+<p>Revisa los cambios y publica la rama preparada:</p>
+<pre><code>git switch despliegue-render
+git add -- .gitattributes .dockerignore Business Data Presentation deploy render.yaml
+git --no-pager diff --cached --stat
+git --no-pager diff --cached --check
+git commit -m "Prepara despliegue en Render con Aiven"
+git push -u origin despliegue-render</code></pre>
+<p>Los archivos <code>.env</code>, contraseñas locales, dependencias y compilaciones siguen ignorados. No copies sus valores al repositorio.</p>
+
+<h2>4. Continuar desde New Blueprint</h2>
+<ol><li>En Render, conecta <code>AntonyArias/Proyecto-Final-DS4</code>.</li><li>Selecciona la rama <code>despliegue-render</code> y el archivo <code>render.yaml</code> de la raíz. No selecciones la carpeta superior CitasMedicas como Root Directory.</li><li>Comprueba que se propongan exactamente <strong>minquartia-datos</strong>, <strong>minquartia-negocio</strong> y <strong>minquartia-web</strong>, todos Docker y Free. Conserva los Dockerfiles, contextos y rutas de salud declarados.</li><li>Completa los dos valores que solicitará Data, indicados en la tabla siguiente.</li><li>Revisa el plan de cada servicio antes de aplicar el Blueprint. El archivo no solicita discos ni servicios de pago.</li><li>Espera a que los tres despliegues terminen. Las referencias entre servicios resuelven sus URL reales; no escribas dominios calculados a partir de sus nombres.</li></ol>
+<table><thead><tr><th>Servicio</th><th>Variable privada o proporcionada por el usuario</th><th>Valor</th></tr></thead><tbody>
+<tr><td>minquartia-datos</td><td><code>DB_PASSWORD</code></td><td>Contraseña regenerada de Aiven.</td></tr>
+<tr><td>minquartia-datos</td><td><code>DB_SSL_CA_PEM</code></td><td>Contenido completo de <code>ca.pem</code>, incluidos BEGIN/END CERTIFICATE. Es un certificado público; no introduzcas una clave privada.</td></tr>
+</tbody></table>
+<p>El arranque de Data escribe la CA proporcionada en <code>/var/run/minquartia/ca.pem</code>. Así puede validarse el primer despliegue sin esperar a añadir un archivo después de crear el servicio.</p>
+<p><strong>Alternativa Secret File:</strong> si prefieres esa modalidad, en Data → Environment → Secret Files crea <code>ca.pem</code>, pega el certificado y establece <code>DB_SSL_CA=/etc/secrets/ca.pem</code>. Vacía o elimina <code>DB_SSL_CA_PEM</code> y guarda los cambios con despliegue. Nunca desactives <code>DB_SSL</code> para resolver un error de certificado.</p>
+<p>Render genera <code>KEY</code> e <code>INTERNAL_KEY</code> en Data; Business las recibe mediante referencias. <code>JWT_REFRESH_KEY</code> se genera solo en Business. No necesitas copiarlas ni regenerarlas en cada despliegue. Business recibe <code>DATA_SERVICE_URL</code>; Web recibe <code>BUSINESS_URL</code>. No sustituyas estas referencias por <code>webdatos</code>, <code>webnegocio</code> o <code>localhost</code> en la nube.</p>
+<p>La web utiliza <code>/api</code> en su propio origen HTTPS. CORS de Business incluye los orígenes locales de Capacitor; no requiere permitir todos los dominios para que funcione el proxy web.</p>
+
+<h2>5. Verificación remota en este orden</h2>
+<ol><li>Abre la URL real de Data más <code>/healthz</code>: debe responder JSON con estado y base de datos correctos. Las rutas de datos siguen requiriendo la clave interna.</li><li>Abre Business más <code>/healthz</code>: confirma el proceso. Después abre <code>/api/health</code>: comprueba la comunicación Business → Data → Aiven.</li><li>Abre Web más <code>/healthz</code> y después <code>/api/health</code>: el segundo debe llegar hasta Aiven pasando por Nginx y Business.</li><li>Abre Web más <code>/login</code>, entra con el administrador creado y revisa clientes, servicios y reportes.</li><li>Registra un cliente y crea un técnico. Recorre solicitud → cotización enviada → aceptación por el cliente → proyecto → asignación de técnico → campo.</li><li>Desde Android, captura el GPS de una visita y sincroniza. Comprueba las coordenadas y su marcador en el mapa.</li><li>Reinicia Data y comprueba que la visita y sus coordenadas sigan en Aiven. Las fotos locales no sobreviven este proceso.</li><li>Revisa la conservación de sesión y la sincronización de una visita pendiente. Prepara las capas abriendo <code>/api/health</code> antes de la demostración para reducir las esperas de arranque en frío.</li></ol>
+<p>Los <code>/healthz</code> de Web y Business verifican su propio proceso y evitan reinicios por la suspensión de otra capa. Data verifica acceso al esquema. La comprobación integral es <code>/api/health</code> y el recorrido con datos reales.</p>
+
+<h2>6. Android remoto y actualizaciones</h2>
+<p>El build actual para emulador utiliza <code>10.0.2.2</code>. Para la demostración remota sustituye el ejemplo por la URL HTTPS real de <strong>minquartia-web</strong>, manteniendo <code>/api</code>:</p>
+<pre><code>Set-Location Presentation
+node scripts/build-android.mjs --api https://URL-REAL-DE-WEB.onrender.com/api</code></pre>
+<p>Después compila e instala Android desde Android Studio. Esta configuración utiliza el mismo proxy y origen público que la web. No pegues credenciales del proveedor en Android.</p>
+<p>Auto-Deploy se activa con commits de <code>despliegue-render</code>. Para cambios posteriores:</p>
+<pre><code>git switch despliegue-render
+git add -- RUTAS-DE-LOS-ARCHIVOS-CAMBIADOS
+git commit -m "Describe el cambio realizado"
+git push origin despliegue-render</code></pre>
+<p>Un despliegue de código no ejecuta migraciones ni semillas. Si modificas SQL, conserva una copia de seguridad, revisa y aplica solo la migración necesaria antes de publicar código que dependa de ella. No reimportes <code>scriptsv.sql</code> ni ejecutes indiscriminadamente todas las actualizaciones sobre una base poblada.</p>
+
+<h2>7. Límites y costos</h2>
+<p>Referencias oficiales consultadas: <a href="https://render.com/docs/blueprint-spec">Blueprints</a>, <a href="https://render.com/docs/free">Render Free</a>, <a href="https://render.com/docs/health-checks">Health checks</a>, <a href="https://cloudinary.com/documentation/billing_and_plans">Cloudinary Free</a>, <a href="https://cloudinary.com/documentation/control_access_to_media">acceso autenticado a medios</a>, <a href="https://aiven.io/docs/platform/concepts/tls-ssl-certificates">certificados de Aiven</a>.</p>
+</body></html>

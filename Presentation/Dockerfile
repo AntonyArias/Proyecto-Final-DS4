@@ -11,7 +11,10 @@ COPY . .
 RUN ./node_modules/.bin/ng build 
 
 FROM nginx:alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx.conf /etc/nginx/minquartia.conf.template
+COPY docker-entrypoint.d/15-runtime-config.sh /docker-entrypoint.d/15-runtime-config.sh
+RUN sed -i 's/\r$//' /docker-entrypoint.d/15-runtime-config.sh && chmod +x /docker-entrypoint.d/15-runtime-config.sh
+ENV PORT=80 BUSINESS_URL=http://webnegocio
 COPY --from=build /app/dist/gestion_ambiental/browser/ /usr/share/nginx/html/
 
 EXPOSE 80

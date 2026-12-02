@@ -9,3 +9,5 @@ db_password.txt
 **/build
 **/.gradle
 **/storage
+
+ca.pem

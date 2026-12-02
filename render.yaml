@@ -1,0 +1,95 @@
+services:
+  - type: web
+    name: minquartia-datos
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: despliegue-render
+    repo: https://github.com/AntonyArias/Proyecto-Final-DS4
+    dockerContext: .
+    dockerfilePath: ./Data/Dockerfile
+    autoDeployTrigger: commit
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DB_HOST
+        value: minquartia-db-jaredmora2006613-370a.j.aivencloud.com
+      - key: DB_PORT
+        value: "27397"
+      - key: DB_USERNAME
+        value: avnadmin
+      - key: DB_NAME
+        value: gestion_ambiental
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL
+        value: "true"
+      - key: DB_SSL_CA
+        value: /var/run/minquartia/ca.pem
+      - key: DB_SSL_CA_PEM
+        sync: false
+      - key: KEY
+        generateValue: true
+      - key: INTERNAL_KEY
+        generateValue: true
+      - key: EVIDENCE_STORAGE
+        value: local
+
+  - type: web
+    name: minquartia-negocio
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: despliegue-render
+    repo: https://github.com/AntonyArias/Proyecto-Final-DS4
+    dockerContext: .
+    dockerfilePath: ./Business/Dockerfile
+    autoDeployTrigger: commit
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATA_SERVICE_URL
+        fromService:
+          type: web
+          name: minquartia-datos
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: API_TIMEOUT
+        value: "150"
+      - key: KEY
+        fromService:
+          type: web
+          name: minquartia-datos
+          envVarKey: KEY
+      - key: INTERNAL_KEY
+        fromService:
+          type: web
+          name: minquartia-datos
+          envVarKey: INTERNAL_KEY
+      - key: JWT_REFRESH_KEY
+        generateValue: true
+      - key: JWT_TTL
+        value: "3600"
+      - key: JWT_REFRESH_TTL
+        value: "604800"
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://localhost,http://localhost,capacitor://localhost
+
+  - type: web
+    name: minquartia-web
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: despliegue-render
+    repo: https://github.com/AntonyArias/Proyecto-Final-DS4
+    dockerContext: ./Presentation
+    dockerfilePath: ./Presentation/Dockerfile
+    autoDeployTrigger: commit
+    healthCheckPath: /healthz
+    envVars:
+      - key: BUSINESS_URL
+        fromService:
+          type: web
+          name: minquartia-negocio
+          envVarKey: RENDER_EXTERNAL_URL

@@ -17,13 +17,13 @@ export class AuthService {
   readonly loggedIn = computed(() => !!this.token && !!this.user());
   get token(): string | null { return localStorage.getItem(ACCESS); }
   get refreshToken(): string | null { return localStorage.getItem(REFRESH); }
-  login(username: string, password: string) { return this.http.post<SessionTokens>(`${this.base}/auth/login`, { username, password }, {timeout: 20000}).pipe(tap(tokens => this.save(tokens))); }
-  register(data: ClientRegistration) { return this.http.post(`${this.base}/auth/register`, data, {timeout: 20000}); }
+  login(username: string, password: string) { return this.http.post<SessionTokens>(`${this.base}/auth/login`, { username, password }, {timeout: environment.requestTimeoutMs}).pipe(tap(tokens => this.save(tokens))); }
+  register(data: ClientRegistration) { return this.http.post(`${this.base}/auth/register`, data, {timeout: environment.requestTimeoutMs}); }
   refresh(): Observable<boolean> {
     if (this.refreshInFlight) return this.refreshInFlight;
     const tkRef = this.refreshToken;
     if (!tkRef) return of(false);
-    this.refreshInFlight = this.http.post<SessionTokens>(`${this.base}/auth/refresh`, { tkRef }, {timeout: 20000}).pipe(
+    this.refreshInFlight = this.http.post<SessionTokens>(`${this.base}/auth/refresh`, { tkRef }, {timeout: environment.requestTimeoutMs}).pipe(
       tap(tokens => this.save(tokens)), map(() => true),
       catchError(() => { this.clear(); void this.router.navigateByUrl('/login'); return of(false); }),
       finalize(() => { this.refreshInFlight = undefined; }), shareReplay(1)
@@ -33,7 +33,7 @@ export class AuthService {
   ensureSession(): Observable<boolean> { return this.loggedIn() ? of(true) : this.refreshToken ? this.refresh() : of(false); }
   logout() {
     const id = this.user()?.id;
-    const request = id && this.token ? this.http.delete(`${this.base}/auth/logout/${encodeURIComponent(id)}`, {timeout: 20000}).pipe(catchError(() => of(null))) : of(null);
+    const request = id && this.token ? this.http.delete(`${this.base}/auth/logout/${encodeURIComponent(id)}`, {timeout: environment.requestTimeoutMs}).pipe(catchError(() => of(null))) : of(null);
     return request.pipe(tap(() => { this.clear(); void this.router.navigateByUrl('/login'); }));
   }
   hasRole(roles: RoleId[]) { const role = this.user()?.rol_id; return !!role && roles.includes(role); }

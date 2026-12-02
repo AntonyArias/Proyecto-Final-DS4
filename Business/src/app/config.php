@@ -1,7 +1,7 @@
 <?php
 $container->set('config', function() use ($container) {
     return (object) [
-        'api_data' => rtrim($_ENV['API_DATA'], '/'),
+        'api_data' => rtrim($_ENV['API_DATA'] ?? (rtrim($_ENV['DATA_SERVICE_URL'] ?? '', '/') . '/api'), '/'),
         'key' => $_ENV['KEY'],
         'refresh_key' => $_ENV['JWT_REFRESH_KEY'],
         'timeout' => (float) ($_ENV['API_TIMEOUT'] ?? 10),

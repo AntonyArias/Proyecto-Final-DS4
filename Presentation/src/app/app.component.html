@@ -1,7 +1,7 @@
 <div [class.app-shell]="showShell()">
   @if (showShell()) {
     <aside class="sidebar">
-      <a class="brand" routerLink="/inicio"><span class="brand-leaf"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M39 7C26 7 12 11 8 23c-2 7 2 14 9 15C30 41 38 25 39 7Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 42c8-11 15-18 25-26M17 30l-1-8m9-1 8 1" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Gestión<br/><b>Forestal</b></span></a>
+      <a class="brand" routerLink="/inicio"><img class="brand-logo" src="/images/Minquartia.svg" alt="Gestión Forestal" /></a>
       <nav aria-label="Navegación principal">
         @for (item of visibleNav(); track item.path) {
           <a class="nav-link" [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}"><span class="nav-icon"><app-icon [name]="item.icon" /></span><span>{{item.label}}</span></a>
@@ -18,7 +18,7 @@
 
   <main [class.main-area]="showShell()">
     @if (showShell()) {
-      <header class="mobile-header"><a class="brand compact" routerLink="/inicio"><span class="brand-leaf"><app-icon name="leaf" /></span>Gestión Forestal</a>
+      <header class="mobile-header"><a class="brand compact" routerLink="/inicio"><img class="brand-logo" src="/images/Minquartia.svg" alt="Gestión Forestal" /></a>
         <div class="mobile-header-actions"><button class="button button-outline mobile-theme-toggle" type="button" (click)="theme.toggle()" [attr.aria-label]="theme.isDark() ? 'Activar tema claro' : 'Activar tema oscuro'"><app-icon [name]="theme.isDark() ? 'sun' : 'moon'" /></button><button class="button button-outline" type="button" (click)="logout()">Salir</button></div>
       </header>
       <nav class="mobile-nav" aria-label="Navegación móvil">@for(item of visibleNav(); track item.path){<a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}"><span><app-icon [name]="item.icon" /></span>{{item.label}}</a>}</nav>

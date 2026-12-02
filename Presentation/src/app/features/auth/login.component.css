@@ -101,16 +101,10 @@
   letter-spacing: -.5px;
 }
 
-.login-brand .brand-leaf {
-  width: 76px;
-  height: 76px;
-  color: #fff;
-  transform: none;
-}
-
-.login-brand .brand-leaf svg {
-  width: 100%;
-  height: 100%;
+.login-brand .brand-logo {
+  width: 148px;
+  height: 148px;
+  filter: brightness(0) invert(1);
 }
 
 .login-form-panel {
@@ -229,7 +223,7 @@
 
 @media (max-width: 720px) {
   .login-screen {
-    padding: 58px 16px 22px;
+    padding: 16px;
   }
 
   .login-card {
@@ -251,12 +245,8 @@
     font-size: 19px;
   }
 
-  .login-brand .brand-leaf {
-    width: 52px;
-    height: 52px;
-  }
-
-  .login-form-panel {
-    padding: 30px 24px 24px;
+  .login-brand .brand-logo {
+    width: 100px;
+    height: 100px;
   }
 }

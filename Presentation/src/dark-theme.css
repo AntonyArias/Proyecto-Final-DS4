@@ -8,12 +8,16 @@
   --line: #33463b;
   --muted: #a7b5ac;
   --panel: #17211b;
+  --scrollbar-track: #17211b;
+  --scrollbar-thumb: #607c68;
+  --scrollbar-thumb-hover: #6dcc99;
   --shadow: 0 12px 38px rgba(0, 0, 0, .24);
 }
 
 :root[data-theme='dark'] body {
   background: #0e1511;
   color: #e7f0e9;
+  color-scheme: dark;
 }
 
 :root[data-theme='dark'] .sidebar,
@@ -50,6 +54,12 @@
 :root[data-theme='dark'] .record-value,
 :root[data-theme='dark'] .profile-copy strong {
   color: #e7f0e9;
+}
+
+:root[data-theme='dark'] .sidebar .brand-logo,
+:root[data-theme='dark'] .mobile-header .brand-logo,
+:root[data-theme='dark'] .public-header .brand-logo {
+  filter: brightness(0) invert(1);
 }
 
 :root[data-theme='dark'] .profile-copy span,
@@ -246,6 +256,12 @@
   border-color: #3a5043;
   background-color: #101914;
   color: #e7f0e9;
+}
+
+:root[data-theme='dark'] input,
+:root[data-theme='dark'] select,
+:root[data-theme='dark'] textarea {
+  color-scheme: dark;
 }
 
 :root[data-theme='dark'] input::placeholder,

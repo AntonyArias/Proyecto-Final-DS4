@@ -1,9 +1,14 @@
-.registration-card { height: auto; max-height: none; contain: layout; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); }
-.registration-card .login-form-panel { padding: 32px; }
+.registration-screen { padding: 24px; overflow: hidden; }
+.registration-card { height: min(640px, calc(100dvh - 48px)); max-height: calc(100dvh - 48px); contain: size layout; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); }
+.registration-card .login-form-panel { min-height: 0; padding: 32px; justify-content: flex-start; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .registration-form { margin-top: 0; }
 .registration-form small { font-weight: 400; }
 .registration-form p { margin: 0; }
 @media (max-width: 720px) {
-  .registration-card, .registration-form { grid-template-columns: 1fr; }
+  .registration-screen { padding: 16px; }
+  .registration-card { height: min(780px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); padding: 0; grid-template-columns: 1fr; grid-template-rows: 130px minmax(0, 1fr); }
+  .registration-card .login-art { display: flex; min-height: 130px; }
+  .registration-card .login-form-panel { padding: 24px; }
+  .registration-form { grid-template-columns: 1fr; }
   .registration-card .span-two { grid-column: auto; }
 }

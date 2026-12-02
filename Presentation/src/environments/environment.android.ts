@@ -1,1 +1,5 @@
-export const environment = { apiUrl: 'http://10.0.2.2:9091/api', production: false };
+declare const ANDROID_API_URL: string;
+export const environment = {
+  apiUrl: typeof ANDROID_API_URL === 'undefined' ? 'http://10.0.2.2:9091/api' : ANDROID_API_URL,
+  production: false
+};

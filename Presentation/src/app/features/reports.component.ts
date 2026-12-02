@@ -120,7 +120,7 @@ export class ReportsComponent implements AfterViewInit, OnDestroy {
     if (this.leafletPromise) return this.leafletPromise;
     this.leafletPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      script.src = new URL('vendor/leaflet/leaflet.js', document.baseURI).href;
       script.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
       script.crossOrigin = 'anonymous';
       script.onload = () => window.L ? resolve(window.L) : reject(new Error('Leaflet no disponible'));
@@ -133,11 +133,17 @@ export class ReportsComponent implements AfterViewInit, OnDestroy {
   private syncMapMarkers() {
     if (!this.map || !this.markerLayer) return;
     const L = window.L;
+    const icon = L.icon({
+      iconUrl: new URL('vendor/leaflet/images/marker-icon.png', document.baseURI).href,
+      iconRetinaUrl: new URL('vendor/leaflet/images/marker-icon-2x.png', document.baseURI).href,
+      shadowUrl: new URL('vendor/leaflet/images/marker-shadow.png', document.baseURI).href,
+      iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+    });
     this.markerLayer.clearLayers();
     const points = this.mapPoints();
     for (const point of points) {
       const lat = Number(point.latitud), lon = Number(point.longitud);
-      const marker = L.marker([lat, lon]);
+      const marker = L.marker([lat, lon], {icon});
       const popup = document.createElement('div');
       const title = document.createElement('strong');
       title.textContent = point.proyecto || `Proyecto ${point.proyecto_id}`;

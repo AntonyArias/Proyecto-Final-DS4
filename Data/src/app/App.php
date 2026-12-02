@@ -45,4 +45,5 @@ $errorMiddleware->setDefaultErrorHandler(function($request, Throwable $exception
     $response->getBody()->write(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     return $response->withHeader('Content-Type', 'application/json; charset=utf-8');
 });
+$app->add(new \App\Middleware\JsonErrorMiddleware($app->getResponseFactory()));
 $app->run();

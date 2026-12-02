@@ -5376,19 +5376,36 @@
     "schemas": {
       "Error": {
         "type": "object",
+        "required": [
+          "status",
+          "error",
+          "errors"
+        ],
         "properties": {
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599,
+            "description": "Código HTTP de la respuesta."
+          },
           "error": {
-            "type": "string"
+            "type": "string",
+            "description": "Mensaje general legible."
           },
           "errors": {
             "type": "object",
             "additionalProperties": {
               "type": "string"
-            }
+            },
+            "description": "Mensajes por campo; objeto vacío cuando no aplica."
           }
         },
         "example": {
-          "error": "Operación no autorizada para este rol."
+          "status": 422,
+          "error": "Valor inválido para email.",
+          "errors": {
+            "email": "Valor inválido para email."
+          }
         }
       },
       "Pagination": {
@@ -6838,7 +6855,7 @@
     },
     "responses": {
       "Error": {
-        "description": "Error general en error; errores por campo en errors.",
+        "description": "Error JSON uniforme: status coincide con HTTP, error contiene el mensaje y errors los detalles por campo ({} cuando no aplica).",
         "content": {
           "application/json": {
             "schema": {

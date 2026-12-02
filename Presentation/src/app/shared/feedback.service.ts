@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
-export type FeedbackKind = 'confirm' | 'error' | 'info' | 'prompt' | 'success' | 'warning';
-type NoticeKind = Exclude<FeedbackKind, 'confirm' | 'prompt'>;
+export type FeedbackKind = 'confirm' | 'error' | 'info' | 'prompt' | 'success' | 'warning' | 'select';
+type NoticeKind = Exclude<FeedbackKind, 'confirm' | 'prompt' | 'select'>;
 
 export interface FeedbackDialog {
   kind: FeedbackKind;
@@ -10,6 +10,7 @@ export interface FeedbackDialog {
   inputType?: 'text' | 'number';
   inputMode?: 'text' | 'numeric';
   placeholder?: string;
+  options?: {value: string; label: string}[];
 }
 
 interface PendingDialog {
@@ -40,6 +41,10 @@ export class FeedbackService {
     return this.request({ kind: 'prompt', title, message, ...options }).then(result => typeof result === 'string' ? result : null);
   }
 
+  select(title: string, message: string, options: {value: string; label: string}[]): Promise<string | null> {
+    return this.request({kind: 'select', title, message, options}).then(result => typeof result === 'string' ? result : null);
+  }
+
   dismiss() {
     const kind = this.current?.dialog.kind;
     this.finish(kind === 'confirm' ? false : null);
@@ -47,7 +52,7 @@ export class FeedbackService {
 
   accept(value?: string) {
     const kind = this.current?.dialog.kind;
-    this.finish(kind === 'confirm' ? true : kind === 'prompt' ? value ?? null : null);
+    this.finish(kind === 'confirm' ? true : kind === 'prompt' || kind === 'select' ? value ?? null : null);
   }
 
   private notify(kind: NoticeKind, title: string, message: string) {

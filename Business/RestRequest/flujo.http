@@ -7,9 +7,8 @@
 # Las respuestas de solicitudes con @name deben conservarse en esta sesión del editor.
 # El paso de refresco invalida el token anterior: por eso está al final.
 #
-# Cobertura: todas las operaciones publicadas, con GET, POST, los seis PUT y DELETE.
-# No hay DELETE de proyectos/visitas ni PUT de visitas/solicitudes: se conserva historial.
-# DELETE de pago ANULA el registro. Las demás eliminaciones usan datos sin relaciones.
+# Cobertura: operaciones publicadas, incluidos registro y los ocho CRUD.
+# DELETE cancela solicitudes/proyectos y anula visitas/pagos conservando historial.
 # El escenario comercial queda guardado como demostración (total recibido: CRC 150000).
 # Archivo para multipart: ./archivos/foto-prueba.png (imagen ficticia incluida).
 # Sintaxis de variables y archivos: https://github.com/Huachao/vscode-restclient
@@ -347,34 +346,45 @@ Content-Type: application/json
   "estado": "Enviada"
 }
 
-### 41. Aprobar cotización y crear proyecto
+### 41. Iniciar sesión del cliente vinculado
+# Esperado: 200
+# @name loginCliente
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{usuarioCliente.response.body.$.data.username}}",
+  "password": "Forestal2026!"
+}
+
+### 42. Aprobar cotización y crear proyecto
 # Esperado: 200
 # Crea un proyecto nuevo. Reaprobar la misma cotización devuelve ese mismo proyecto.
 # @name aprobacion
 POST {{host}}/cotizacion/{{cotizacionId}}/estado
-Authorization: Bearer {{token}}
+Authorization: Bearer {{loginCliente.response.body.$.token}}
 Content-Type: application/json
 
 {
   "estado": "Aprobada"
 }
 
-### 42. Listar proyectos
+### 43. Listar proyectos
 # Esperado: 200
 GET {{host}}/proyecto
 Authorization: Bearer {{token}}
 
-### 43. Consultar proyecto recién aprobado
+### 44. Consultar proyecto recién aprobado
 # Esperado: 200
 GET {{host}}/proyecto/{{proyectoId}}
 Authorization: Bearer {{token}}
 
-### 44. Filtrar proyectos con paginación
+### 45. Filtrar proyectos con paginación
 # Esperado: 200
 GET {{host}}/proyecto/filter/0/20
 Authorization: Bearer {{token}}
 
-### 45. Actualizar nombre del proyecto con PUT
+### 46. Actualizar nombre del proyecto con PUT
 # Esperado: 200
 PUT {{host}}/proyecto/{{proyectoId}}
 Authorization: Bearer {{token}}
@@ -384,7 +394,7 @@ Content-Type: application/json
   "nombre": "Inventario forestal de finca demostrativa"
 }
 
-### 46. Asignar técnico antes de iniciar trabajo y facturar
+### 47. Asignar técnico antes de iniciar trabajo y facturar
 # Esperado: 200
 POST {{host}}/proyecto/{{proyectoId}}/tecnico
 Authorization: Bearer {{token}}
@@ -394,7 +404,7 @@ Content-Type: application/json
   "tecnico_id": {{usuarioTecnico.response.body.$.data.id}}
 }
 
-### 47. Crear pago temporal pendiente
+### 48. Crear pago temporal pendiente
 # Esperado: 201
 # @name pagoTemporal
 POST {{host}}/pago
@@ -411,12 +421,12 @@ Content-Type: application/json
   "referencia": "TEMPORAL-ANULAR"
 }
 
-### 48. Consultar pago temporal
+### 49. Consultar pago temporal
 # Esperado: 200
 GET {{host}}/pago/{{pagoTemporal.response.body.$.data.id}}
 Authorization: Bearer {{token}}
 
-### 49. Actualizar pago pendiente con PUT
+### 50. Actualizar pago pendiente con PUT
 # Esperado: 200
 PUT {{host}}/pago/{{pagoTemporal.response.body.$.data.id}}
 Authorization: Bearer {{token}}
@@ -427,13 +437,13 @@ Content-Type: application/json
   "referencia": "TEMPORAL-CORREGIDO"
 }
 
-### 50. Anular pago temporal con DELETE
+### 51. Anular pago temporal con DELETE
 # Esperado: 200
 # Devuelve estado Anulado; se conserva la trazabilidad y no suma a ingresos.
 DELETE {{host}}/pago/{{pagoTemporal.response.body.$.data.id}}
 Authorization: Bearer {{token}}
 
-### 51. Crear anticipo comercial pendiente
+### 52. Crear anticipo comercial pendiente
 # Esperado: 201
 # @name anticipo
 POST {{host}}/pago
@@ -450,7 +460,7 @@ Content-Type: application/json
   "referencia": "DEMO-ANTICIPO"
 }
 
-### 52. Confirmar anticipo con PUT
+### 53. Confirmar anticipo con PUT
 # Esperado: 200
 # Tras recibirlo ya no se edita. No repetir el POST anterior para confirmar.
 PUT {{host}}/pago/{{anticipo.response.body.$.data.id}}
@@ -461,7 +471,7 @@ Content-Type: application/json
   "estado": "Recibido"
 }
 
-### 53. Iniciar trabajo de campo
+### 54. Iniciar trabajo de campo
 # Esperado: 200
 POST {{host}}/proyecto/{{proyectoId}}/estado
 Authorization: Bearer {{token}}
@@ -472,7 +482,7 @@ Content-Type: application/json
   "motivo": "Inicio del inventario"
 }
 
-### 54. Iniciar sesión independiente del técnico creado
+### 55. Iniciar sesión independiente del técnico creado
 # Esperado: 200
 # @name loginTecnico
 POST {{host}}/auth/login
@@ -483,7 +493,7 @@ Content-Type: application/json
   "password": "Forestal2026!"
 }
 
-### 55. Registrar visita nueva con ubicación
+### 56. Registrar visita nueva con ubicación
 # Esperado: 201
 # El UUID se genera aquí; el reintento siguiente usa el que respondió el servidor.
 # @name visita
@@ -500,7 +510,7 @@ Content-Type: application/json
   "longitud": -84.1
 }
 
-### 56. Reintentar sincronización de la MISMA visita sin duplicar
+### 57. Reintentar sincronización de la MISMA visita sin duplicar
 # Esperado: 200
 # @name reintentoVisita
 POST {{host}}/visita
@@ -516,27 +526,27 @@ Content-Type: application/json
   "longitud": "{{visita.response.body.$.data.longitud}}"
 }
 
-### 57. Listar visitas del técnico
+### 58. Listar visitas del técnico
 # Esperado: 200
 GET {{host}}/visita
 Authorization: Bearer {{tokenTecnico}}
 
-### 58. Consultar visita por ID
+### 59. Consultar visita por ID
 # Esperado: 200
 GET {{host}}/visita/{{visitaId}}
 Authorization: Bearer {{tokenTecnico}}
 
-### 59. Filtrar visitas con paginación
+### 60. Filtrar visitas con paginación
 # Esperado: 200
 GET {{host}}/visita/filter/0/20?proyecto_id={{proyectoId}}
 Authorization: Bearer {{tokenTecnico}}
 
-### 60. Consultar visita por UUID
+### 61. Consultar visita por UUID
 # Esperado: 200
 GET {{host}}/visita/uuid/{{visita.response.body.$.data.uuid}}
 Authorization: Bearer {{tokenTecnico}}
 
-### 61. Adjuntar foto ficticia con el técnico autor
+### 62. Adjuntar foto ficticia con el técnico autor
 # Esperado: 201
 # @name foto
 POST {{host}}/visita/{{visitaId}}/evidencia
@@ -555,7 +565,7 @@ Content-Type: image/png
 --ambientalBoundary--
 
 
-### 62. Reintentar la MISMA foto sin duplicar
+### 63. Reintentar la MISMA foto sin duplicar
 # Esperado: 200
 # @name reintentoFoto
 POST {{host}}/visita/{{visitaId}}/evidencia
@@ -574,13 +584,52 @@ Content-Type: image/png
 --ambientalBoundary--
 
 
-### 63. Descargar fotografía protegida
+### 64. Descargar fotografía protegida
 # Esperado: 200
 # @name descargaFoto
 GET {{host}}/evidencia/{{foto.response.body.$.data.evidencias[0].id}}
 Authorization: Bearer {{token}}
 
-### 64. Entregar informe después del trabajo de campo
+### 65. Corregir visita con motivo y revision
+# Esperado: 200
+PUT {{host}}/visita/{{visitaId}}
+Authorization: Bearer {{tokenTecnico}}
+Content-Type: application/json
+
+{
+  "revision": 1,
+  "motivo": "Aclaracion de campo",
+  "observaciones": "Observacion corregida"
+}
+
+### 66. Crear visita temporal para anular
+# Esperado: 201
+# @name visitaTemporal
+POST {{host}}/visita
+Authorization: Bearer {{tokenTecnico}}
+Content-Type: application/json
+
+{
+  "uuid": "{{$guid}}",
+  "proyecto_id": {{proyectoId}},
+  "fecha_captura": "2026-11-22T08:45:00-06:00",
+  "observaciones": "Captura temporal",
+  "latitud": 9.9,
+  "longitud": -84.1
+}
+
+### 67. Anular visita temporal conservando historial
+# Esperado: 200
+DELETE {{host}}/visita/{{visitaTemporal.response.body.$.data.id}}
+Authorization: Bearer {{tokenTecnico}}
+Content-Type: application/json
+
+{
+  "revision": 1,
+  "motivo": "Captura temporal anulada"
+}
+
+### 68. Entregar informe después del trabajo de campo
 # Esperado: 200
 POST {{host}}/proyecto/{{proyectoId}}/estado
 Authorization: Bearer {{token}}
@@ -591,7 +640,7 @@ Content-Type: application/json
   "informe_referencia": "INF-DEMO-001"
 }
 
-### 65. Facturar después de entregar informe
+### 69. Facturar después de entregar informe
 # Esperado: 200
 POST {{host}}/proyecto/{{proyectoId}}/estado
 Authorization: Bearer {{token}}
@@ -602,7 +651,7 @@ Content-Type: application/json
   "factura_referencia": "FAC-DEMO-001"
 }
 
-### 66. Crear pago final pendiente
+### 70. Crear pago final pendiente
 # Esperado: 201
 # @name pagoFinal
 POST {{host}}/pago
@@ -619,7 +668,7 @@ Content-Type: application/json
   "referencia": "DEMO-FINAL"
 }
 
-### 67. Confirmar pago final con PUT
+### 71. Confirmar pago final con PUT
 # Esperado: 200
 # Anticipo 50000 + final 100000 = cotización de 150000 CRC.
 PUT {{host}}/pago/{{pagoFinal.response.body.$.data.id}}
@@ -630,69 +679,150 @@ Content-Type: application/json
   "estado": "Recibido"
 }
 
-### 68. Listar pagos
+### 72. Listar pagos
 # Esperado: 200
 GET {{host}}/pago
 Authorization: Bearer {{token}}
 
-### 69. Filtrar pagos con paginación
+### 73. Filtrar pagos con paginación
 # Esperado: 200
 GET {{host}}/pago/filter/0/20?proyecto_id={{proyectoId}}
 Authorization: Bearer {{token}}
 
-### 70. Consultar proyecto facturado e historial
+### 74. Consultar proyecto facturado e historial
 # Esperado: 200
 GET {{host}}/proyecto/{{proyectoId}}
 Authorization: Bearer {{token}}
 
-### 71. Consultar ingresos del proyecto
+### 75. Consultar ingresos del proyecto
 # Esperado: 200
 # @name ingresos
 GET {{host}}/reporte/ingresos?proyecto_id={{proyectoId}}
 Authorization: Bearer {{token}}
 
-### 72. Consultar proyectos por estado
+### 76. Consultar proyectos por estado
 # Esperado: 200
 GET {{host}}/reporte/proyectos-estado?proyecto_id={{proyectoId}}
 Authorization: Bearer {{token}}
 
-### 73. Consultar visitas por proyecto y período
+### 77. Consultar visitas por proyecto y período
 # Esperado: 200
 GET {{host}}/reporte/visitas?proyecto_id={{proyectoId}}&desde=2026-11-22T00:00:00Z&hasta=2026-11-23T00:00:00Z
 Authorization: Bearer {{token}}
 
-### 74. Consultar puntos del mapa
+### 78. Consultar puntos del mapa
 # Esperado: 200
 GET {{host}}/reporte/mapa?proyecto_id={{proyectoId}}
 Authorization: Bearer {{token}}
 
-### 75. Iniciar sesión del cliente vinculado
-# Esperado: 200
-# @name loginCliente
-POST {{host}}/auth/login
-Content-Type: application/json
-
-{
-  "username": "{{usuarioCliente.response.body.$.data.username}}",
-  "password": "Forestal2026!"
-}
-
-### 76. Consultar proyecto propio como cliente
+### 79. Consultar proyecto propio como cliente
 # Esperado: 200
 GET {{host}}/proyecto/{{proyectoId}}
 Authorization: Bearer {{loginCliente.response.body.$.token}}
 
-### 77. Cerrar sesión del cliente
+### 80. Registrar cuenta propia de cliente
+# Esperado: 201
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "reg{{$randomInt 100000000 999999999}}",
+  "password": "Forestal2026!",
+  "cedula": "REG-{{$timestamp}}-{{$randomInt 1000 9999}}",
+  "nombre_completo": "Cliente registrado",
+  "email": "{{$guid}}@example.test"
+}
+
+### 81. Crear solicitud propia
+# Esperado: 201
+# @name solicitudPropia
+POST {{host}}/solicitud
+Authorization: Bearer {{loginCliente.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "servicio_id": {{servicioId}},
+  "descripcion": "Solicitud de prueba del cliente"
+}
+
+### 82. Corregir solicitud antes de cotizar
+# Esperado: 200
+PUT {{host}}/solicitud/{{solicitudPropia.response.body.$.data.id}}
+Authorization: Bearer {{loginCliente.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "descripcion": "Solicitud corregida"
+}
+
+### 83. Cancelar solicitud propia
+# Esperado: 200
+DELETE {{host}}/solicitud/{{solicitudPropia.response.body.$.data.id}}
+Authorization: Bearer {{loginCliente.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "motivo": "Ya no se requiere"
+}
+
+### 84. Crear propuesta para proyecto cancelable
+# Esperado: 201
+# @name cotizacionCancelable
+POST {{host}}/cotizacion
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "cliente_id": {{clienteId}},
+  "servicio_id": {{servicioId}},
+  "descripcion": "Propuesta cancelable",
+  "monto": "100.00"
+}
+
+### 85. Enviar propuesta cancelable
+# Esperado: 200
+POST {{host}}/cotizacion/{{cotizacionCancelable.response.body.$.data.id}}/estado
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "estado": "Enviada"
+}
+
+### 86. Aceptar y crear proyecto mediante POST
+# Esperado: 201
+# @name proyectoCancelable
+POST {{host}}/proyecto
+Authorization: Bearer {{loginCliente.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "cotizacion_id": {{cotizacionCancelable.response.body.$.data.id}},
+  "aceptar_cotizacion": true,
+  "nombre": "Proyecto cancelable"
+}
+
+### 87. Cancelar proyecto sin pagos
+# Esperado: 200
+DELETE {{host}}/proyecto/{{proyectoCancelable.response.body.$.data.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "motivo": "Cancelacion acordada"
+}
+
+### 88. Cerrar sesión del cliente
 # Esperado: 200
 DELETE {{host}}/auth/logout/{{loginCliente.response.body.$.user.id}}
 Authorization: Bearer {{loginCliente.response.body.$.token}}
 
-### 78. Cerrar sesión del técnico
+### 89. Cerrar sesión del técnico
 # Esperado: 200
 DELETE {{host}}/auth/logout/{{loginTecnico.response.body.$.user.id}}
 Authorization: Bearer {{tokenTecnico}}
 
-### 79. Renovar sesión del administrador al final
+### 90. Renovar sesión del administrador al final
 # Esperado: 200
 # @name renovarSesion
 POST {{host}}/auth/refresh
@@ -702,12 +832,12 @@ Content-Type: application/json
   "tkRef": "{{login.response.body.$.tkRef}}"
 }
 
-### 80. Consultar sesión con el token renovado
+### 91. Consultar sesión con el token renovado
 # Esperado: 200
 GET {{host}}/auth/me
 Authorization: Bearer {{renovarSesion.response.body.$.token}}
 
-### 81. Cerrar sesión del administrador con el token renovado
+### 92. Cerrar sesión del administrador con el token renovado
 # Esperado: 200
 DELETE {{host}}/auth/logout/{{renovarSesion.response.body.$.user.id}}
 Authorization: Bearer {{renovarSesion.response.body.$.token}}

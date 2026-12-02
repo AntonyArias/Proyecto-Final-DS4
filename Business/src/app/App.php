@@ -34,6 +34,7 @@ $errorMiddleware->setDefaultErrorHandler(function($request, Throwable $exception
     $response->getBody()->write(json_encode(['error' => $message], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     return $response->withHeader('Content-Type', 'application/json; charset=utf-8');
 });
+$app->add(new \App\Middleware\JsonErrorMiddleware($app->getResponseFactory()));
 $app->add(function(Request $request, RequestHandler $handler) use ($app, $container): Response {
     $container->set('authorization', $request->getHeaderLine('Authorization'));
     $origin = $request->getHeaderLine('Origin');

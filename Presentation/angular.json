@@ -22,17 +22,28 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/leaflet/dist",
+                "output": "vendor/leaflet"
               }
             ],
-            "styles": ["src/material-theme.scss", "src/styles.css", "src/app/features/auth/login.component.css", "src/dark-theme.css"]
+            "styles": [
+              "node_modules/leaflet/dist/leaflet.css",
+              "src/material-theme.scss",
+              "src/styles.css",
+              "src/app/features/auth/login.component.css",
+              "src/dark-theme.css"
+            ]
           },
           "configurations": {
             "production": {
               "budgets": [
                 {
                   "type": "initial",
-              "maximumWarning": "1MB",
-              "maximumError": "2MB"
+                  "maximumWarning": "1MB",
+                  "maximumError": "2MB"
                 },
                 {
                   "type": "anyComponentStyle",

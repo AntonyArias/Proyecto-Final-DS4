@@ -26,7 +26,7 @@ import { FeedbackService } from '../shared/feedback.service';
         <button class="icon-button" aria-label="Ver detalle" title="Ver detalle" (click)="inspect(row)">◉</button>
         @if(canEditRow(row)){<button class="icon-button" aria-label="Editar" title="Editar" (click)="startEdit(row)">✎</button>}
         @if(canMutate() && entity()?.key==='solicitud' && row['estado']!=='Cancelada'){<button class="text-action" (click)="quoteRequest(row)">Preparar cotización</button>}@if(canMutate() && entity()?.key==='cotizacion' && row['estado']==='Cotizacion'){<button class="text-action" (click)="changeQuote(row,'Enviada')">Enviar al cliente</button>}@if(isClient() && entity()?.key==='cotizacion' && row['estado']==='Enviada'){<button class="text-action" (click)="changeQuote(row,'Aprobada')">Aceptar cotización</button><button class="text-action danger-text" (click)="changeQuote(row,'Rechazada')">Rechazar</button>}
-        @if(canMutate() && entity()?.key==='proyecto' && row['estado']!=='Cancelado' && row['estado']!=='Facturada'){<button class="text-action" (click)="assignTech(row)">Asignar técnico</button>@if(row['estado']==='Aprobada'){<button class="text-action" (click)="changeProjectState(row,'En campo')">Iniciar campo</button>}@if(row['estado']==='En campo'){<button class="text-action" (click)="changeProjectState(row,'Informe entregado')">Entregar informe</button>}@if(row['estado']==='Informe entregado'){<button class="text-action" (click)="changeProjectState(row,'Facturada')">Facturar</button>}}
+        @if(canMutate() && entity()?.key==='proyecto' && row['estado']!=='Cancelado' && row['estado']!=='Facturada'){<button class="text-action" [disabled]="assigningProjectId()!==null" (click)="assignTech(row)">Asignar técnico</button>@if(row['estado']==='Aprobada'){<button class="text-action" (click)="changeProjectState(row,'En campo')">Iniciar campo</button>}@if(row['estado']==='En campo'){<button class="text-action" (click)="changeProjectState(row,'Informe entregado')">Entregar informe</button>}@if(row['estado']==='Informe entregado'){<button class="text-action" (click)="changeProjectState(row,'Facturada')">Facturar</button>}}
         @if(canMutate() && entity()?.key==='pago' && row['estado']!=='Anulado'){<button class="text-action danger-text" (click)="remove(row)">Anular</button>}
         @if(canDeleteRow(row) && entity()?.key!=='pago'){<button class="text-action danger-text" [attr.aria-label]="deleteLabel()" (click)="remove(row)">{{deleteLabel()}}</button>}
       </div></td></tr>}
@@ -44,6 +44,7 @@ import { FeedbackService } from '../shared/feedback.service';
 export class ResourcePageComponent {
   private readonly route = inject(ActivatedRoute); private readonly router = inject(Router); private readonly api = inject(ApiService); private readonly auth = inject(AuthService); private readonly feedback = inject(FeedbackService);
   entity = signal<EntityDefinition | null>(null); rows = signal<any[]>([]); total = signal(0); offset = signal(0); limit = signal(20); loading = signal(false); saving = signal(false); relationOptionsLoading = signal(false); requestRecords = signal<any[]>([]); relationOptions = signal<Record<string, { label: string; value: number; disabled?: boolean }[]>>({});
+  readonly assigningProjectId = signal<number | null>(null);
   readonly searchModel = signal({query: ''}); readonly searchForm = form(this.searchModel);
   readonly editorModel = signal<Record<string, string | number | boolean | null>>({});
   editorOpen = signal(false); editing = signal<any | null>(null); detail = signal<any | null>(null);
@@ -136,6 +137,7 @@ export class ResourcePageComponent {
     if (this.relationOptionsLoading()) return 'Cargando opciones…';
     const options = this.optionsFor(field);
     if (field.key === 'solicitud_id') return options.length ? 'Sin vincular solicitud' : 'Sin solicitudes disponibles';
+    if (field.optionSource === 'proyecto') return options.length ? 'Seleccione un proyecto...' : 'No hay proyectos disponibles';
     if (field.optionSource === 'cotizacion') return options.length ? (this.isClient() ? 'Seleccione una propuesta enviada o aceptada…' : 'Seleccione una cotización aceptada…') : 'No hay cotizaciones disponibles';
     return options.some(option => !option.disabled) ? 'Seleccione…' : `No hay ${field.optionSource === 'cliente' ? 'clientes' : 'servicios'} activos`;
   }
@@ -158,11 +160,11 @@ export class ResourcePageComponent {
         sources.forEach((source, index) => {
           const availableRecords = source === 'solicitud'
             ? records[index].filter(record => record['estado'] !== 'Cancelada' && serviceNames.has(Number(record['servicio_id'])))
-            : source === 'cotizacion' ? records[index].filter(record => record['estado'] === 'Aprobada' || (this.isClient() && record['estado'] === 'Enviada')) : records[index];
+            : source === 'proyecto' ? records[index].filter(record => record['estado'] !== 'Cancelado') : source === 'cotizacion' ? records[index].filter(record => record['estado'] === 'Aprobada' || (this.isClient() && record['estado'] === 'Enviada')) : records[index];
           options[source] = availableRecords.map(record => ({
             value: Number(record['id']),
             disabled: ['cliente','servicio'].includes(source) && record['activo'] !== true,
-            label: source === 'cliente'
+            label: source === 'proyecto' ? `${record['nombre'] || 'Proyecto sin nombre'} · ${record['cliente']} · ${record['estado']}` : source === 'cliente'
               ? `${record['nombre_completo'] || `Cliente #${record['id']}`} · ID ${record['id']}${record['activo'] === true ? '' : ' · INACTIVO'}`
               : source === 'servicio'
                 ? `${record['nombre'] || `Servicio #${record['id']}`} · ID ${record['id']}${record['activo'] === true ? '' : ' · INACTIVO'}`
@@ -176,7 +178,7 @@ export class ResourcePageComponent {
       },
       error: err => {
         this.relationOptionsLoading.set(false);
-        this.feedback.error(apiError(err), 'No se pudieron cargar las opciones de la cotización');
+        this.feedback.error(apiError(err), 'No se pudieron cargar las opciones');
       }
     });
   }
@@ -225,5 +227,24 @@ export class ResourcePageComponent {
   detailEntries() { return Object.entries(this.detail() || {}); }
   async changeQuote(row: any, estado: string) { if (!await this.feedback.confirm('Confirmar cambio', estado === 'Aprobada' ? '¿Aceptar esta cotización y crear el proyecto con el monto indicado?' : `¿Cambiar la cotización a «${estado}»?`)) return; this.api.post(`/cotizacion/${row.id}/estado`, { estado }).subscribe({ next: () => { this.feedback.success('Cotización actualizada', `Cotización ${estado.toLowerCase()}.`); this.load(); }, error: err => this.feedback.error(apiError(err), 'No se pudo actualizar la cotización') }); }
   async changeProjectState(row: any, estado: string) { const body: Record<string, string> = { estado }; if (estado === 'Informe entregado') { const ref = await this.feedback.prompt('Referencia del informe', 'Ingresa la referencia del informe.', { placeholder: 'Referencia' }); if (!ref) return; body['informe_referencia'] = ref; } if (estado === 'Facturada') { const ref = await this.feedback.prompt('Referencia de la factura', 'Ingresa la referencia de la factura.', { placeholder: 'Referencia' }); if (!ref) return; body['factura_referencia'] = ref; } if (!await this.feedback.confirm('Avanzar proyecto', `¿Avanzar el proyecto a «${estado}»?`)) return; this.api.post(`/proyecto/${row.id}/estado`, body).subscribe({ next: () => { this.feedback.success('Proyecto actualizado', `Proyecto actualizado a «${estado}».`); this.load(); }, error: err => this.feedback.error(apiError(err), 'No se pudo actualizar el proyecto') }); }
-  async assignTech(row: any) { const technicianId = await this.feedback.prompt('Asignar técnico', 'Ingresa el ID del usuario técnico que deseas asignar.', { inputMode: 'numeric', placeholder: 'ID del técnico' }); if (technicianId === null) return; if (!/^\d+$/.test(technicianId) || Number(technicianId) < 1) { this.feedback.error('Ingresa un ID numérico válido.', 'ID de técnico no válido'); return; } this.api.post(`/proyecto/${row.id}/tecnico`, { tecnico_id: Number(technicianId) }).subscribe({ next: () => { this.feedback.success('Técnico asignado', 'El proyecto se actualizó correctamente.'); this.load(); }, error: err => this.feedback.error(apiError(err), 'No se pudo asignar el técnico') }); }
+  async assignTech(row: any) {
+    if (this.assigningProjectId() !== null) return;
+    this.assigningProjectId.set(Number(row.id));
+    try {
+      const [users, project] = await Promise.all([
+        firstValueFrom(this.loadAll('usuario')),
+        firstValueFrom(this.api.one<any>('proyecto', row.id))
+      ]);
+      const assigned = new Set((project.data.tecnicos || []).map((user: any) => Number(user.id)));
+      const options = users.filter(user => Number(user.rol_id) === 2 && user.activo === true && !assigned.has(Number(user.id)))
+        .sort((a, b) => String(a.nombre_completo).localeCompare(String(b.nombre_completo), 'es'))
+        .map(user => ({value: String(user.id), label: `${user.nombre_completo} (${user.username})`}));
+      if (!options.length) { this.feedback.info('Asignar técnico', 'No hay técnicos activos pendientes de asignar a este proyecto.'); return; }
+      const technicianId = await this.feedback.select('Asignar técnico', `Selecciona quién trabajará en ${row.nombre}.`, options);
+      if (technicianId === null) return;
+      await firstValueFrom(this.api.post(`/proyecto/${row.id}/tecnico`, {tecnico_id: Number(technicianId)}));
+      this.feedback.success('Técnico asignado', 'El proyecto se actualizó correctamente.'); this.load();
+    } catch (error) { this.feedback.error(apiError(error), 'No se pudo asignar el técnico'); }
+    finally { this.assigningProjectId.set(null); }
+  }
 }

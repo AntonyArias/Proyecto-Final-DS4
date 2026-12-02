@@ -25,6 +25,8 @@
     } @else if (!isPublic) {
       <button class="theme-toggle floating-theme-toggle" type="button" [attr.aria-label]="theme.isDark() ? 'Activar tema claro' : 'Activar tema oscuro'" [attr.title]="theme.isDark() ? 'Activar tema claro' : 'Activar tema oscuro'" [attr.aria-pressed]="theme.isDark()" (click)="theme.toggle()"><app-icon [name]="theme.isDark() ? 'sun' : 'moon'" /><span>{{theme.isDark() ? 'Claro' : 'Oscuro'}}</span></button>
     }
+    @if(navigationPending()){<section class="page-wrap" role="status"><p>Abriendo la aplicación...</p></section>}
+    @if(navigationFailed()){<section class="page-wrap" role="alert"><h1>No se pudo abrir esta pantalla</h1><p>Puedes volver al inicio de sesión. Tus visitas pendientes se conservan.</p><button class="button button-primary" (click)="retryNavigation()">Volver al login</button></section>}
     <router-outlet />
   </main>
 </div>

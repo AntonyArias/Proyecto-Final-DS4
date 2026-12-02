@@ -30,6 +30,12 @@ import { FeedbackDialog, FeedbackKind, FeedbackService } from './feedback.servic
             </div>
           </div>
           <form [formRoot]="promptForm">
+            @if (dialog.kind === 'select') {
+              <select class="feedback-input" [formField]="promptForm.value" aria-labelledby="feedback-title" aria-describedby="feedback-message" cdkFocusInitial>
+                <option value="">Seleccione un técnico...</option>
+                @for(option of dialog.options || []; track option.value){<option [value]="option.value">{{option.label}}</option>}
+              </select>
+            }
             @if (dialog.kind === 'prompt') {
               <input
                 class="feedback-input"
@@ -39,7 +45,7 @@ import { FeedbackDialog, FeedbackKind, FeedbackService } from './feedback.servic
                 [formField]="promptForm.value" aria-labelledby="feedback-title" aria-describedby="feedback-message" cdkFocusInitial />
             }
             <div class="feedback-actions">
-              @if (dialog.kind === 'confirm' || dialog.kind === 'prompt') {
+              @if (dialog.kind === 'confirm' || dialog.kind === 'prompt' || dialog.kind === 'select') {
                 <button class="button button-outline" type="button" (click)="dismiss()">Cancelar</button>
               }
               <button class="button button-primary" type="submit" [disabled]="promptForm().invalid()">
@@ -61,7 +67,8 @@ export class FeedbackModalComponent {
   readonly feedback = inject(FeedbackService);
   readonly promptModel = signal({value: ''});
   readonly promptForm = form(this.promptModel, schema => {
-    required(schema.value, {when: () => this.feedback.active()?.kind === 'prompt'});
+    required(schema.value, {when: () => ['prompt','select'].includes(this.feedback.active()?.kind || '')});
+    validate(schema.value, ({value}) => this.feedback.active()?.kind === 'select' && !this.feedback.active()?.options?.some(option => option.value === value()) ? {kind: 'option', message: 'Seleccione una opcion disponible.'} : null);
     validate(schema.value, ({value}) => this.feedback.active()?.kind === 'prompt' && !String(value() ?? '').trim() ? {kind: 'blank', message: 'Ingrese un valor.'} : null);
   }, {submission: {action: async () => { const dialog = this.feedback.active(); if (dialog) this.accept(dialog); }}});
 
@@ -77,7 +84,7 @@ export class FeedbackModalComponent {
   }
 
   dismiss() { this.feedback.dismiss(); }
-  accept(dialog: FeedbackDialog) { this.feedback.accept(dialog.kind === 'prompt' ? String(this.promptModel().value ?? '').trim() : undefined); }
+  accept(dialog: FeedbackDialog) { this.feedback.accept(dialog.kind === 'prompt' || dialog.kind === 'select' ? String(this.promptModel().value ?? '').trim() : undefined); }
 
   iconFor(kind: FeedbackKind): AppIconName {
     if (kind === 'success') return 'success';
@@ -95,7 +102,7 @@ export class FeedbackModalComponent {
 
   actionLabel(dialog: FeedbackDialog) {
     if (dialog.kind === 'confirm') return 'Confirmar';
-    if (dialog.kind === 'prompt') return 'Continuar';
+    if (dialog.kind === 'prompt' || dialog.kind === 'select') return 'Continuar';
     return 'Entendido';
   }
 }

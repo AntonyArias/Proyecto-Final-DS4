@@ -8,7 +8,8 @@ export class ThemeService {
   readonly isDark = computed(() => this.mode() === 'dark');
 
   constructor() {
-    const savedTheme = localStorage.getItem('forestal.theme');
+    let savedTheme: string | null = null;
+    try { savedTheme = localStorage.getItem('forestal.theme'); } catch { /* El tema sigue disponible sin persistencia. */ }
     this.apply(savedTheme === 'light' ? 'light' : 'dark');
   }
 
@@ -19,6 +20,6 @@ export class ThemeService {
   private apply(mode: ThemeMode) {
     this.mode.set(mode);
     document.documentElement.dataset['theme'] = mode;
-    localStorage.setItem('forestal.theme', mode);
+    try { localStorage.setItem('forestal.theme', mode); } catch { /* No impedir el arranque si el almacenamiento no esta disponible. */ }
   }
 }

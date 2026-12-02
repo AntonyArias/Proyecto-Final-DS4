@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, NavigationStart, NavigationCancel, NavigationError, NavigationSkipped, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
 import { RoleId } from './core/models';
 import { ThemeService } from './core/theme.service';
@@ -10,6 +10,9 @@ import { AppIconComponent, AppIconName } from './shared/icon.component';
 interface NavItem { label: string; icon: AppIconName; path: string; roles: RoleId[]; }
 @Component({ selector: 'app-root', standalone: true, imports: [RouterOutlet, RouterLink, RouterLinkActive, AppIconComponent, FeedbackModalComponent], templateUrl: './app.component.html' })
 export class AppComponent {
+  readonly navigationPending = signal(true);
+  readonly navigationFailed = signal(false);
+  retryNavigation() { void this.router.navigateByUrl('/login'); }
   readonly auth = inject(AuthService);
   readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
@@ -37,6 +40,9 @@ export class AppComponent {
   ];
   constructor() {
     this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
+      if (event instanceof NavigationStart) { this.navigationPending.set(true); this.navigationFailed.set(false); }
+      if (event instanceof NavigationEnd || event instanceof NavigationCancel || event instanceof NavigationError || event instanceof NavigationSkipped) this.navigationPending.set(false);
+      if (event instanceof NavigationError) this.navigationFailed.set(true);
       if (event instanceof NavigationEnd) this.currentPath.set(event.urlAfterRedirects.split(/[?#]/, 1)[0]);
     });
   }

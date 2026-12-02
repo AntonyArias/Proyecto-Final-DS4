@@ -19,6 +19,10 @@ function api(string $method, string $path, mixed $data = null, ?string $token = 
     $body = (string) $response->getBody();
     $decoded = str_starts_with($response->getHeaderLine('Content-Type'), 'application/json') ? json_decode($body, true, 512, JSON_THROW_ON_ERROR) : [];
     if ($response->getStatusCode() !== $status) throw new RuntimeException("$method $path: se esperaba $status, se recibió " . $response->getStatusCode() . '. ' . ($decoded['error'] ?? 'Respuesta sin detalle de error.'));
+    if ($status >= 400) {
+        $error = json_decode($body);
+        comprobar(is_object($error) && ($error->status ?? null) === $status && is_string($error->error ?? null) && is_object($error->errors ?? null), 'Contrato JSON uniforme de errores.');
+    }
     $checks++;
     return ['body' => $decoded, 'response' => $response, 'raw' => $body];
 }
@@ -61,12 +65,13 @@ $quoteInput = ['solicitud_id' => $request['id'], 'cliente_id' => $clientRow['id'
 $quote = api('POST', 'cotizacion', $quoteInput, $admin, 201)['body']['data'];
 api('PUT', 'cotizacion/' . $quote['id'], ['descripcion' => 'Oferta actualizada'], $admin);
 api('GET', 'cotizacion/' . $quote['id'], null, $other, 404);
-api('GET', 'cotizacion/' . $quote['id'], null, $client);
-api('POST', 'cotizacion/' . $quote['id'] . '/estado', ['estado' => 'Aprobada'], $admin, 409);
+api('GET', 'cotizacion/' . $quote['id'], null, $client, 404);
+api('POST', 'cotizacion/' . $quote['id'] . '/estado', ['estado' => 'Aprobada'], $admin, 403);
 api('POST', 'cotizacion/' . $quote['id'] . '/estado', ['estado' => 'Enviada'], $admin);
-$approval = api('POST', 'cotizacion/' . $quote['id'] . '/estado', ['estado' => 'Aprobada'], $admin)['body']['data'];
+api('GET', 'cotizacion/' . $quote['id'], null, $client);
+$approval = api('POST', 'cotizacion/' . $quote['id'] . '/estado', ['estado' => 'Aprobada'], $client)['body']['data'];
 $projectId = $approval['proyecto']['id'];
-$repeat = api('POST', 'cotizacion/' . $quote['id'] . '/estado', ['estado' => 'Aprobada'], $admin)['body']['data'];
+$repeat = api('POST', 'cotizacion/' . $quote['id'] . '/estado', ['estado' => 'Aprobada'], $client)['body']['data'];
 comprobar($repeat['repetido'] === true && $repeat['proyecto']['id'] === $projectId, 'Aprobación sin proyectos duplicados.');
 $quoteHistory = api('GET', 'cotizacion/' . $quote['id'], null, $admin)['body']['data']['historial'];
 comprobar(count($quoteHistory) === 3, 'Creación, envío y aprobación tienen actor y fecha; el reintento no duplica historial.');
@@ -142,7 +147,7 @@ $paymentHistory = api('GET', 'pago/' . $final['id'], null, $admin)['body']['data
 comprobar(count($paymentHistory) === 2 && $paymentHistory[1]['estado_nuevo'] === 'Anulado', 'Anulación conserva historial y actor.');
 $secondQuote = api('POST', 'cotizacion', array_replace($quoteInput, ['cliente_id' => $otherRow['id'], 'solicitud_id' => null]), $admin, 201)['body']['data'];
 api('POST', 'cotizacion/' . $secondQuote['id'] . '/estado', ['estado' => 'Enviada'], $admin);
-$secondProject = api('POST', 'cotizacion/' . $secondQuote['id'] . '/estado', ['estado' => 'Aprobada'], $admin)['body']['data']['proyecto']['id'];
+$secondProject = api('POST', 'cotizacion/' . $secondQuote['id'] . '/estado', ['estado' => 'Aprobada'], $other)['body']['data']['proyecto']['id'];
 api('GET', 'proyecto/' . $secondProject, null, $other);
 api('GET', 'proyecto/' . $secondProject, null, $client, 404);
 $groups = api('GET', 'reporte/proyectos-estado?servicio_id=' . $service['id'] . '&offset=0&limit=1', null, $admin)['body'];
@@ -164,6 +169,47 @@ api('GET', 'servicio/' . $temporaryService, null, $admin, 404);
 $temporaryClient = api('POST', 'cliente', ['cedula' => $prefix . 'libre', 'nombre_completo' => 'Cliente temporal', 'email' => 'temporal@example.test'], $admin, 201)['body']['data']['id'];
 api('DELETE', 'cliente/' . $temporaryClient, null, $admin);
 api('GET', 'cliente/' . $temporaryClient, null, $admin, 404);
+
+// Registro propio, solicitudes y CRUD con conservacion de historial.
+$registered = api('POST', 'auth/register', ['username' => $prefix . 'r', 'password' => 'Forestal2026!', 'cedula' => $prefix . 'reg', 'nombre_completo' => 'Registro de prueba', 'email' => $prefix . 'r@example.test'], null, 201)['body']['data'];
+comprobar($registered['user']['rol_id'] === 3 && $registered['cliente']['usuario_id'] === $registered['user']['id'], 'Registro vinculado al cliente.');
+$own = api('POST', 'solicitud', ['servicio_id' => $service['id'], 'descripcion' => 'Solicitud propia'], $client, 201)['body']['data'];
+comprobar($own['cliente_id'] === $clientRow['id'], 'Solicitud ligada a la cuenta autenticada.');
+api('PUT', 'solicitud/' . $own['id'], ['descripcion' => 'Intento ajeno'], $other, 404);
+api('PUT', 'solicitud/' . $own['id'], ['descripcion' => 'Solicitud corregida'], $client);
+api('DELETE', 'solicitud/' . $own['id'], ['motivo' => 'No se requiere el servicio'], $client);
+$cancelled = api('GET', 'solicitud/' . $own['id'], null, $client)['body']['data'];
+comprobar($cancelled['estado'] === 'Cancelada' && count($cancelled['historial']) === 3, 'Cancelacion conserva creacion y correccion.');
+api('DELETE', 'solicitud/' . $own['id'], ['motivo' => 'Reintento'], $client);
+$offer = api('POST', 'cotizacion', array_replace($quoteInput, ['solicitud_id' => null]), $admin, 201)['body']['data'];
+api('POST', 'cotizacion/' . $offer['id'] . '/estado', ['estado' => 'Enviada'], $admin);
+api('POST', 'proyecto', ['cotizacion_id' => $offer['id']], $admin, 409);
+$created = api('POST', 'proyecto', ['cotizacion_id' => $offer['id'], 'aceptar_cotizacion' => true, 'nombre' => 'Proyecto CRUD'], $client, 201)['body']['data'];
+$id = $created['id'];
+$again = api('POST', 'proyecto', ['cotizacion_id' => $offer['id']], $client)['body'];
+comprobar($again['repetido'] === true && $again['data']['id'] === $id, 'Alta de proyecto idempotente.');
+api('POST', 'proyecto/' . $id . '/tecnico', ['tecnico_id' => $techId], $admin);
+api('POST', 'proyecto/' . $id . '/estado', ['estado' => 'En campo'], $admin);
+$temporaryVisit = array_replace($visit, ['uuid' => substr(bin2hex(random_bytes(16)), 0, 8) . '-1234-4567-a123-' . bin2hex(random_bytes(6)), 'proyecto_id' => $id]);
+$captured = api('POST', 'visita', $temporaryVisit, $tech, 201)['body']['data'];
+$vid = $captured['id'];
+api('POST', 'visita/' . $vid . '/evidencia', null, $tech, 201, $multipart($png));
+api('PUT', 'visita/' . $vid, ['observaciones' => 'Correccion sin motivo', 'revision' => 1], $tech, 422);
+$corrected = api('PUT', 'visita/' . $vid, ['observaciones' => 'Correccion documentada', 'revision' => 1, 'motivo' => 'Aclarar la observacion'], $tech)['body']['data'];
+comprobar($corrected['revision'] === 2 && count($corrected['evidencias']) === 1, 'Correccion conserva fotos e incrementa revision.');
+api('PUT', 'visita/' . $vid, ['observaciones' => 'Edicion antigua', 'revision' => 1, 'motivo' => 'Conflicto'], $tech, 409);
+$retried = api('POST', 'visita', $temporaryVisit, $tech)['body']['data'];
+comprobar($retried['observaciones'] === 'Correccion documentada', 'Reintento offline no sobrescribe correccion.');
+api('DELETE', 'visita/' . $vid, ['revision' => 2, 'motivo' => 'Captura anulada'], $tech);
+$archived = api('GET', 'visita/' . $vid, null, $client)['body']['data'];
+comprobar($archived['anulada'] === true && count($archived['evidencias']) === 1 && count($archived['historial']) === 3, 'Anulacion conserva foto e historial.');
+api('DELETE', 'visita/' . $vid, ['revision' => $archived['revision'], 'motivo' => 'Reintento'], $tech);
+api('POST', 'visita', $temporaryVisit, $tech, 409);
+api('DELETE', 'proyecto/' . $id, ['motivo' => 'Contratacion cancelada'], $admin);
+$ended = api('GET', 'proyecto/' . $id, null, $client)['body']['data'];
+comprobar($ended['estado'] === 'Cancelado', 'Proyecto conservado al cancelar.');
+api('POST', 'proyecto', ['cotizacion_id' => $offer['id']], $client, 409);
+
 $renewed = api('POST', 'auth/refresh', ['tkRef' => $adminLogin['tkRef']])['body'];
 api('GET', 'auth/me', null, $admin, 401);
 api('POST', 'auth/refresh', ['tkRef' => $adminLogin['tkRef']], null, 401);
